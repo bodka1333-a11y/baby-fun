@@ -93,11 +93,11 @@
 
   reg(['girl', 'boy'], { key: 'tee', slot: 'top', name: { girl: 'Tričko', boy: 'Tričko s potiskem' },
     pal: { girl: ['#ffffff', '#ff8fb8', '#7fd6c9', '#ffd35c', '#a9a3ff'], boy: ['#3fa0e0', '#ff7a5c', '#34495e', '#f4f4f4', '#6bcf7f'] },
-    draw: (c, G, u) => {
+    draw: (c, G, u, custom) => {
       const g = G.head === 'g', dk = S(c, -0.18), ac = acc(c);
       const yH = g ? 188 : 192, e = g ? 1.6 : 2.4;
       const d = topBody(G, { yN: 104, yHem: yH, e, nw: 4 });
-      const pr = g
+      const pr = custom ? custom(G, c) : g
         ? heart(100, 150, 2.4, '#ff6fa3') + heart(100, 150, 1.6, '#ff9cc2') + star(113, 136, 0.7, '#ffd35c') + star(86, 160, 0.55, '#ffd35c')
         : `<circle cx="100" cy="150" r="17" fill="#ffd35c"/><path d="M82 156 Q91 148 100 156 Q109 164 118 156 L118 164 Q109 172 100 164 Q91 156 82 164Z" fill="#2f86d0"/><path d="M82 163 Q91 155 100 163 Q109 171 118 163" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>`;
       return sleeves(G, c, 0.36, 5) + `<path d="${d}" fill="${c}"/>` + sleeveShade(G, 0.36, 5) + shade(G, 112, yH, e) +
@@ -242,7 +242,7 @@
       return s + stitchLine('M100 168 V196', ac, 1);
     } });
 
-  reg(['boy'], { key: 'cargo', slot: 'bottom', name: 'Cargo kalhoty', pal: ['#7d8b5a', '#8a6f4a', '#4a5568', '#b9a98a', '#3a3f55'],
+  reg(['girl', 'boy'], { key: 'cargo', slot: 'bottom', name: { girl: 'Moderní kalhoty', boy: 'Cargo kalhoty' }, pal: ['#7d8b5a', '#8a6f4a', '#4a5568', '#b9a98a', '#3a3f55'],
     draw: (c, G, u) => {
       const dk = S(c, -0.25), lt = S(c, 0.18), e = 5, y1 = 336;
       let s = legsFill(G, e, 198, y1, c) + `<path d="${BF.hips(G, 158, 207, e - 1.4)}" fill="${c}"/>` + legShade(G, e, 198, y1);
@@ -559,6 +559,52 @@
         [0, 1, 2, 3, 4].map((i) => { const a = (i * 2 * Math.PI) / 5; return `<path d="M${f1(x + 5.6 * Math.sin(a))} ${f1(y - 5.6 * Math.cos(a))} L${f1(x + 10.4 * Math.sin(a))} ${f1(y - 10.4 * Math.cos(a))}" stroke="${dk}" stroke-width="1.2"/>` + pent(x + 14 * Math.sin(a), y - 14 * Math.cos(a), 3.6); }).join('') +
         `<path d="M${x - 9} ${y - 8} Q${x - 4} ${y - 12} ${x} ${y - 11}" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`;
     } });
+
+
+  /* ======================= K-POP + MIKROFON ======================= */
+  const findBase = (key, G) => ITEMS.find((i) => i.key === key && i.gender === (G.head === 'g' ? 'girl' : 'boy'));
+  // nápis K-POP z tahů (bez fontů)
+  const kpopText = (x, y, col, sc = 1) => `<g transform="translate(${x} ${y}) scale(${sc})" stroke="${col}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M0 0V8M0 4L5 0M0 4L5 8M7.5 4H10.5M13 8V0H16Q19 0 19 2.6T16 5.2H13M22 2V6Q22 8 24 8T26 6V2Q26 0 24 0T22 2M29 8V0H32Q35 0 35 2.6T32 5.2H29"/></g>`;
+  const kpopPrint = (G, c) => {
+    const ink = lum(c) > 0.6 ? '#2b2342' : '#ffffff';
+    return star(100, 140, 1.9, '#ffd23f') + star(100, 140, 1.15, '#ff4fa0') +
+      `<path d="M103 130 L95 142 H100 L97 152 L106 138 H101Z" fill="#fff" stroke="#2b2342" stroke-width=".7" stroke-linejoin="round"/>` +
+      kpopText(100 - 17.5 * 0.9, 160, ink, 0.9) + star(78, 132, 0.45, '#ffd23f') + star(124, 150, 0.4, '#ff4fa0');
+  };
+  reg(['girl', 'boy'], { key: 'ktee', slot: 'top', name: 'K-Pop tričko',
+    pal: { girl: ['#1d1d24'], boy: ['#1d1d24'] },
+    draw: (c, G, u) => findBase('tee', G).draw(c, G, u, kpopPrint) });
+
+  reg(['girl', 'boy'], { key: 'khoodie', slot: 'top', name: 'K-Pop mikina', pal: ['#ff7fb5'],
+    draw: (c, G, u) => {
+      const ink = lum(c) > 0.6 ? '#2b2342' : '#ffffff';
+      let st = '';
+      for (const d of [-1, 1]) {
+        st += `<path d="${BF.armSeg(G, d, 0.14, 0.84)}" stroke="${ink}" stroke-width="2.4" fill="none" opacity=".9"/>`;
+        st += `<path d="${BF.armSeg(G, d, 0.2, 0.8)}" stroke="#ffd23f" stroke-width="1" fill="none"/>`;
+      }
+      return findBase('hoodie', G).draw(c, G, u) + st +
+        star(100, 129, 0.8, '#ffd23f') + kpopText(100 - 17.5 * 0.75, 137, ink, 0.75);
+    } });
+
+  reg(['girl', 'boy'], { key: 'mic', slot: 'hand', name: 'Mikrofon', pal: ['#c4c9d6'],
+    draw: (c, G) => {
+      const h = G.hand(1), x = h[0] + 3, y = h[1], dk = S(c, -0.38), skin = BF.skinNow || '#ffdcc4';
+      return `<rect x="${x - 3.8}" y="${y - 22}" width="7.6" height="38" rx="3.8" fill="${dk}"/><rect x="${x - 3}" y="${y - 20}" width="2.4" height="32" rx="1.2" fill="#fff" opacity=".28"/>` +
+        `<circle cx="${x}" cy="${y - 32}" r="10.6" fill="${c}" stroke="${dk}" stroke-width="1.5"/>` +
+        `<path d="M${x - 9} ${y - 32} H${x + 9} M${x - 7} ${y - 38} H${x + 7} M${x - 7} ${y - 26} H${x + 7} M${x} ${y - 42} V${y - 22}" stroke="${dk}" stroke-width=".9" opacity=".5"/>` +
+        `<circle cx="${x - 3.6}" cy="${y - 36}" r="3" fill="#fff" opacity=".75"/><circle cx="${x + 4}" cy="${y - 28}" r="1.4" fill="#fff" opacity=".6"/>` +
+        `<rect x="${x - 5.4}" y="${y - 22}" width="10.8" height="4.4" rx="2.2" fill="${dk}"/>` +
+        `<ellipse cx="${x}" cy="${y - 2}" rx="6.6" ry="3.4" fill="${skin}"/><ellipse cx="${x}" cy="${y + 3}" rx="6.6" ry="3.4" fill="${skin}"/><ellipse cx="${x}" cy="${y + 8}" rx="6" ry="3.2" fill="${skin}"/>`;
+    } });
+
+  /* ---------- široká paleta barev pro každý kus (12 barev) ---------- */
+  BF.ALL_COLORS = ['#1d1d24', '#4a4d58', '#ffffff', '#e8383d', '#7a1f3d', '#1f3a8a', '#8fd0ff', '#8e5cf0', '#ff7fb5', '#ffd23f', '#8fe3c8', '#ff9a3c'];
+  ITEMS.forEach((it) => {
+    const def = it.pal[0];
+    it.pal = [def].concat(BF.ALL_COLORS.filter((c) => c.toLowerCase() !== def.toLowerCase())).slice(0, 12);
+  });
 
   /* ---------- rozdělení do záložek ---------- */
   BF.ITEMS = ITEMS;

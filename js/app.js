@@ -10,10 +10,8 @@
 
   const SKINS = ['#ffe3d0', '#f6c9a6', '#d9a077', '#9a6a46'];
   const EYES = ['#6a4fc4', '#3f8fd6', '#3f9a5a', '#8a5a2f'];
-  const HAIRC = {
-    girl: ['#a85a2b', '#2f2a2e', '#e8c26a', '#ff8fb8', '#7a4a2a'],
-    boy: ['#5b3a22', '#2a2630', '#c98a4b', '#e8c26a', '#8a5a34'],
-  };
+  const HAIR_COLORS = ['#5b3a22', '#7a4a2a', '#a85a2b', '#c98a4b', '#e8c26a', '#1f1b24', '#c4162f', '#ff7fb5', '#8e4fd8', '#2f4fd6', '#d9722b', '#8a8f9c'];
+  const HAIRC = { girl: HAIR_COLORS, boy: HAIR_COLORS };
   const byId = Object.fromEntries(BF.ITEMS.map((i) => [i.id, i]));
 
   const state = {
@@ -300,8 +298,8 @@
     if (!it || !items.includes(it)) it = items.find(isEq) || items[0];
     if (!it) return;
     swEl.dataset.id = it.id;
-    swEl.innerHTML = `<span class="swname">${it.name}</span>` + it.pal.map((c, i) =>
-      `<button class="swatch${(state.col[it.id] || 0) === i ? ' on' : ''}" data-i="${i}" style="--c:${c}" aria-label="Barva ${i + 1}"></button>`).join('');
+    swEl.innerHTML = `<span class="swname">${it.name}</span><div class="swlist">` + it.pal.map((c, i) =>
+      `<button class="swatch${(state.col[it.id] || 0) === i ? ' on' : ''}" data-i="${i}" style="--c:${c}" aria-label="Barva ${i + 1}"></button>`).join('') + '</div>';
   }
   swEl.addEventListener('click', (e) => {
     const b = e.target.closest('.swatch'); if (!b) return;
@@ -327,7 +325,7 @@
       const k = b.dataset.k, v = b.dataset.v, hs = state.hair[state.gender];
       if (k === 'skin') { state.skin = v; ensureBoxes(); }
       else if (k === 'eye') state.eye = v;
-      else if (k === 'style') hs.style = v;
+      else if (k === 'style') { hs.style = v; const st = BF.HAIR[state.gender].find((h) => h.id === v); if (st && st.hint) hs.color = st.hint; }
       else if (k === 'hcolor') hs.color = v;
       render(); beep([700]); buildLook(); return;
     }

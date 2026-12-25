@@ -81,6 +81,34 @@
         <ellipse cx="200" cy="590" rx="190" ry="40" fill="url(#rstage)"/><ellipse cx="200" cy="584" rx="190" ry="40" fill="#b690ff" opacity=".55"/><ellipse cx="200" cy="580" rx="150" ry="28" fill="#fff" opacity=".18"/>
         <ellipse cx="200" cy="584" rx="190" ry="40" fill="none" stroke="#ff9ccd" stroke-width="4" opacity=".8"/>
         <ellipse cx="200" cy="700" rx="230" ry="60" fill="#fff" opacity=".06"/>` },
+
+    { id: 'xmas', name: 'Vánoce',
+      svg: (() => {
+        const tier = (y0, w, h) => `<path d="M300 ${y0} Q${300 + w * 0.5} ${y0 + h * 0.5} ${300 + w} ${y0 + h} Q300 ${y0 + h + 16} ${300 - w} ${y0 + h} Q${300 - w * 0.5} ${y0 + h * 0.5} 300 ${y0}Z" fill="url(#xt)"/><path d="M${300 - w * 0.86} ${y0 + h * 0.92} Q300 ${y0 + h + 8} ${300 + w * 0.86} ${y0 + h * 0.92}" stroke="#58b57e" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"/>`;
+        const bauble = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.35}" r="${r * 0.28}" fill="#fff" opacity=".6"/><rect x="${x - 2}" y="${y - r - 3}" width="4" height="4" rx="2" fill="#ffd35c"/>`;
+        const light = (x, y) => `<circle cx="${x}" cy="${y}" r="15" fill="url(#xg)"/><circle cx="${x}" cy="${y}" r="3.4" fill="#fff6c0"/>`;
+        const books = (x0, y, w, seed) => { let o = '', x = x0, i = seed; const cols = ['#e8585f', '#4f86c6', '#ffd35c', '#6bbf8a', '#b58cff', '#ff9a6a', '#f4ece0']; while (x < x0 + w - 8) { const bw = 9 + (i * 5) % 7, bh = 38 + (i * 11) % 22; o += `<rect x="${x}" y="${y - bh}" width="${bw}" height="${bh}" rx="3" fill="${cols[i % cols.length]}"/><rect x="${x + 2}" y="${y - bh + 8}" width="${bw - 4}" height="3" rx="1.5" fill="#fff" opacity=".45"/>`; x += bw + 2; i++; } return o; };
+        return `<defs>${lg('xw', [[0, '#fff4de'], [1, '#ffe4be']])}${lg('xf', [[0, '#f3d7ac'], [1, '#e4bc88']])}${lg('xa', [[0, '#f6d9a8'], [1, '#ffeccc']])}${lg('xt', [[0, '#37a066'], [1, '#1f6b44']])}${lg('xsh', [[0, '#ecca94'], [1, '#d9ac70']])}${rg('xg', [[0, '#fff1a8', 0.95], [1, '#fff1a8', 0]])}${rg('xwarm', [[0, '#ffd88a', 0.55], [1, '#ffd88a', 0]])}${rg('xstar', [[0, '#ff8a8a', 0.8], [1, '#ff8a8a', 0]])}</defs>
+          <rect width="400" height="800" fill="url(#xw)"/><ellipse cx="290" cy="360" rx="210" ry="280" fill="url(#xwarm)"/>
+          <path d="M-30 560 V232 Q-30 124 64 124 Q158 124 158 232 V560Z" fill="#fff9ec"/><path d="M-16 560 V236 Q-16 140 64 140 Q144 140 144 236 V560Z" fill="url(#xa)"/><path d="M-4 560 V240 Q-4 156 64 156 Q132 156 132 240 V560Z" fill="#fff" opacity=".18"/>
+          <rect y="548" width="400" height="252" fill="url(#xf)"/>${Array.from({ length: 5 }, (_, i) => `<path d="M0 ${584 + i * 48} Q200 ${576 + i * 48} 400 ${584 + i * 48}" stroke="#c99a68" stroke-width="2" fill="none" opacity=".28" stroke-linecap="round"/>`).join('')}
+          <rect y="530" width="400" height="26" rx="13" fill="#fff" opacity=".75"/>
+          <g><rect x="236" y="176" width="160" height="372" rx="16" fill="url(#xsh)"/><rect x="246" y="188" width="140" height="350" rx="10" fill="#cf9f62"/>
+            ${[268, 354, 440].map((y) => `<rect x="246" y="${y}" width="140" height="9" rx="4.5" fill="#e6c08a"/>`).join('')}
+            ${books(250, 268, 130, 1)}${books(250, 354, 130, 4)}${books(250, 440, 130, 7)}${books(250, 534, 130, 3)}
+            <circle cx="360" cy="228" r="13" fill="#7fcf9f"/><rect x="352" y="238" width="16" height="22" rx="6" fill="#ff9a6a"/>
+            <rect x="262" y="224" width="30" height="38" rx="6" fill="#fff"/><rect x="267" y="229" width="20" height="28" rx="4" fill="#ffc9dc"/>
+            <rect x="320" y="318" width="12" height="30" rx="5" fill="#fff4e0"/><circle cx="326" cy="310" r="5" fill="#ffb347"/><circle cx="326" cy="310" r="12" fill="url(#xg)"/></g>
+          <ellipse cx="300" cy="558" rx="130" ry="18" fill="#7a4a20" opacity=".16"/>
+          ${tier(150, 52, 96)}${tier(214, 76, 108)}${tier(290, 98, 118)}${tier(374, 118, 130)}
+          <rect x="274" y="520" width="52" height="40" rx="12" fill="#d9434d"/><rect x="274" y="520" width="52" height="10" rx="5" fill="#ef6a72"/>
+          <path d="M262 214 Q300 236 340 212 M236 296 Q300 326 366 292 M206 388 Q300 424 396 384" stroke="#ffd35c" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
+          ${bauble(284, 196, 8, '#e8383d')}${bauble(322, 256, 8.5, '#ffd35c')}${bauble(262, 300, 9, '#e8383d')}${bauble(344, 330, 9, '#ffd35c')}${bauble(290, 360, 9, '#ffd35c')}${bauble(238, 408, 10, '#e8383d')}${bauble(316, 420, 10, '#e8383d')}${bauble(372, 424, 10, '#ffd35c')}${bauble(270, 470, 10, '#ffd35c')}${bauble(342, 478, 10, '#e8383d')}
+          ${[[290, 176], [316, 222], [272, 252], [338, 288], [252, 330], [306, 346], [364, 380], [226, 436], [292, 452], [352, 450], [260, 492], [320, 500]].map(([x, y]) => light(x, y)).join('')}
+          <circle cx="300" cy="120" r="42" fill="url(#xstar)"/><path transform="translate(300 126) scale(2.9)" d="M0 -8 L2.4 -2.6 8 -2.2 3.8 1.6 5 7 0 4.2 -5 7 -3.8 1.6 -8 -2.2 -2.4 -2.6Z" fill="#e8383d" stroke="#ff8a8a" stroke-width=".8" stroke-linejoin="round"/>
+          <rect x="344" y="524" width="48" height="36" rx="8" fill="#e8383d"/><rect x="364" y="524" width="8" height="36" fill="#ffd35c"/><path d="M368 524 q-12 -14 -18 -4 q6 8 18 4 q12 -14 18 -4 q-6 8 -18 4" fill="#ffd35c"/>
+          <rect x="226" y="534" width="38" height="28" rx="7" fill="#4f86c6"/><rect x="242" y="534" width="7" height="28" fill="#fff"/>`;
+      })() },
   ];
   BF.SCENES = SCENES;
 })();

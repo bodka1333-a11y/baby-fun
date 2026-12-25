@@ -204,6 +204,25 @@
   };
 
   /* ---------- účesy (back = za tělem, front = nad obličejem) ---------- */
+
+  /* ---------- pomocníci pro nové účesy ---------- */
+  const lo = (c) => BF.mix(c, -0.16);
+  const shine = (c, d) => `<path d="${d}" stroke="${BF.mix(c, 0.32)}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  const qpath = (p0, p1, p2, n) => Array.from({ length: n }, (_, i) => {
+    const t = i / (n - 1);
+    return [(1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]];
+  });
+  const chain = (c, pts, rx, ry, tie) => {
+    let b = '';
+    pts.forEach(([x, y], i) => { b += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${rx}" ry="${ry}" fill="${i % 2 ? lo(c) : c}" transform="rotate(${i % 2 ? 26 : -26} ${r1(x)} ${r1(y)})"/>`; });
+    const [x, y] = pts[pts.length - 1];
+    return b + `<path d="M${r1(x - rx * 0.7)} ${r1(y + ry)} Q${r1(x)} ${r1(y + ry + 11)} ${r1(x + rx * 0.7)} ${r1(y + ry)}Z" fill="${c}"/><rect x="${r1(x - rx)}" y="${r1(y + ry - 1)}" width="${rx * 2}" height="4" rx="2" fill="${tie}"/>`;
+  };
+  const capS = (c) => `<path d="M72 56 Q68 20 100 17 Q132 20 128 56 Q124 40 100 38 Q76 40 72 56Z" fill="${c}"/>`;
+  const napeBack = (c) => `<path d="M72 56 Q66 18 100 16 Q134 18 128 56 Q130 74 124 84 L76 84 Q70 74 72 56Z" fill="${c}"/>`;
+  const bangs = (c) => `<path d="M72 58 Q66 20 100 17 Q134 20 128 58 Q125 44 114 38 Q104 49 86 44 Q76 48 72 58Z" fill="${c}"/>`;
+  const bun = (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/><path d="M${cx - r * 0.6} ${cy - r * 0.2} Q${cx} ${cy - r * 0.95} ${cx + r * 0.6} ${cy - r * 0.1} Q${cx + r * 0.5} ${cy + r * 0.6} ${cx - r * 0.1} ${cy + r * 0.5}" stroke="${lo(c)}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="${cx - r * 0.35}" cy="${cy - r * 0.45}" r="${r * 0.22}" fill="#fff" opacity=".3"/>`;
+
   BF.HAIR = {
     girl: [
       { id: 'long', name: 'Dlouhé',
@@ -230,6 +249,27 @@
           }
           return b;
         } },
+      { id: 'curly', name: 'Kudrnaté',
+        back: (c) => [[62, 50, 12], [58, 68, 12.5], [64, 87, 11.5], [138, 50, 12], [142, 68, 12.5], [136, 87, 11.5], [74, 28, 12], [100, 18, 13], [126, 28, 12], [88, 20, 12], [112, 20, 12]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? lo(c) : c}"/>`).join(''),
+        front: (c) => capS(c) + [[78, 32, 9], [92, 26, 9], [108, 26, 9], [122, 32, 9], [70, 46, 8], [130, 46, 8], [86, 40, 7], [100, 38, 7.5], [114, 40, 7]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? lo(c) : c}"/>`).join('') + shine(c, 'M80 26 Q94 18 112 22') },
+      { id: 'braid1', name: 'Cop',
+        back: napeBack,
+        front: (c) => bangs(c) + shine(c, 'M80 34 Q96 22 118 30') + chain(c, qpath([124, 64], [140, 96], [120, 132], 10), 6, 5.2, '#ff7fb5') },
+      { id: 'bun', name: 'Drdol',
+        back: () => '',
+        front: (c) => bun(100, 13, 13.5, c) + capS(c) + `<rect x="91" y="21" width="18" height="4.4" rx="2.2" fill="#ff7fb5"/>` + shine(c, 'M80 36 Q94 26 112 30') + `<path d="M73 56 Q72 70 76 80 M127 56 Q128 70 124 80" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>` },
+      { id: 'palm', name: 'Palmička',
+        back: (c) => `<path d="M100 20 Q64 -12 55 30 Q53 44 60 58 Q68 44 84 33Z" fill="${c}"/><path d="M100 20 Q136 -12 145 30 Q147 44 140 58 Q132 44 116 33Z" fill="${lo(c)}"/><path d="M100 24 Q80 2 100 -4 Q120 2 100 24Z" fill="${c}"/><path d="M62 30 Q60 52 66 66 M138 30 Q140 52 134 66" stroke="${BF.mix(c, 0.3)}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>`,
+        front: (c) => capS(c) + `<ellipse cx="100" cy="22" rx="10" ry="4.8" fill="#ff7fb5"/><ellipse cx="97" cy="21" rx="4" ry="1.6" fill="#fff" opacity=".4"/>` + shine(c, 'M82 36 Q96 28 114 32') },
+      { id: 'rumi', name: 'Rumi', hint: '#ff7fb5',
+        back: napeBack,
+        front: (c) => bangs(c) + `<path d="M72 58 Q76 78 78 94 M128 58 Q124 78 122 94" stroke="${c}" stroke-width="3.4" fill="none" stroke-linecap="round"/>` + shine(c, 'M78 34 Q96 22 120 30') + chain(c, qpath([108, 36], [150, 70], [124, 140], 13), 7.6, 6.2, '#ff4fa0') },
+      { id: 'mira', name: 'Mira', hint: '#c4162f',
+        back: (c) => `<path d="M70 56 Q62 14 100 14 Q138 14 130 56 Q146 100 142 140 Q120 150 100 144 Q80 150 58 140 Q54 100 70 56Z" fill="${c}"/>`,
+        front: (c) => `<path d="M100 17 Q68 18 70 60 Q71 84 62 108 Q58 126 62 140 Q74 142 79 126 Q82 96 83 66 Q90 42 100 38 Q110 42 117 66 Q118 96 121 126 Q126 142 138 140 Q142 126 138 108 Q129 84 130 60 Q132 18 100 17Z" fill="${c}"/><path d="M100 17 L100 38" stroke="${lo(c)}" stroke-width="1.6"/>` + shine(c, 'M78 40 Q72 70 70 100') + shine(c, 'M122 40 Q128 70 130 100') + shine(c, 'M84 26 Q98 20 104 24') },
+      { id: 'zoey', name: 'Zoey', hint: '#2f4fd6',
+        back: () => '',
+        front: (c) => bun(72, 24, 12.5, c) + bun(128, 24, 12.5, c) + capS(c) + `<path d="M100 17 V38" stroke="${lo(c)}" stroke-width="1.6"/>` + shine(c, 'M80 36 Q94 26 112 30') + `<rect x="64" y="30" width="16" height="3.6" rx="1.8" transform="rotate(-18 72 31)" fill="#ffd23f"/><rect x="120" y="30" width="16" height="3.6" rx="1.8" transform="rotate(18 128 31)" fill="#ffd23f"/>` },
     ],
     boy: [
       { id: 'quiff', name: 'Patka',
