@@ -218,6 +218,33 @@
     const [x, y] = pts[pts.length - 1];
     return b + `<path d="M${r1(x - rx * 0.7)} ${r1(y + ry)} Q${r1(x)} ${r1(y + ry + 11)} ${r1(x + rx * 0.7)} ${r1(y + ry)}Z" fill="${c}"/><rect x="${r1(x - rx)}" y="${r1(y + ry - 1)}" width="${rx * 2}" height="4" rx="2" fill="${tie}"/>`;
   };
+
+  // plynulý cop z propletených šikmých pramenů podél Bézierovy křivky (špička zúžená, žlutá gumička)
+  const plait = (c, P, n, w0, w1, band) => {
+    const B = (t) => { const u = 1 - t; return [0, 1].map((i) => u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]); };
+    const T = (t) => { const a = B(Math.max(0, t - 0.01)), b = B(Math.min(1, t + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+    const hi = BF.mix(c, 0.2), dk = BF.mix(c, -0.24), W = (t) => w0 + (w1 - w0) * t;
+    // podklad: zúžená stuha podél osy copu
+    const Lr = [], Rr = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12, [x, y] = B(t), th = T(t), h = W(t) / 2;
+      Lr.push([x - Math.sin(th) * h, y + Math.cos(th) * h]); Rr.push([x + Math.sin(th) * h, y - Math.cos(th) * h]);
+    }
+    let o = `<path d="${curve(Lr, false, 'M')} ${curve(Rr.slice().reverse(), false, 'L')}Z" fill="${dk}"/>`;
+    // propletené šikmé prameny (krátké, překrývající se, uvnitř stuhy)
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1) * 0.97, w = W(t), [x, y] = B(t), th = T(t), side = i % 2 ? 1 : -1;
+      const nx = -Math.sin(th), ny = Math.cos(th), off = w * 0.2 * side, cx = x + nx * off, cy = y + ny * off;
+      o += `<ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(w * 0.56)}" ry="${r1(w * 0.25)}" transform="rotate(${r1((th * 180) / Math.PI + 90 + side * 34)} ${r1(cx)} ${r1(cy)})" fill="${i % 2 ? c : hi}" stroke="${dk}" stroke-width=".6"/>`;
+    }
+    // špička
+    const [ex, ey] = B(1), th1 = T(1), hw = w1 / 2;
+    o += `<path d="M${r1(ex - Math.sin(th1) * hw)} ${r1(ey + Math.cos(th1) * hw)} Q${r1(ex + Math.cos(th1) * 6)} ${r1(ey + Math.sin(th1) * 6)} ${r1(ex + Math.cos(th1) * 13)} ${r1(ey + Math.sin(th1) * 13)} Q${r1(ex + Math.cos(th1) * 6)} ${r1(ey + Math.sin(th1) * 6)} ${r1(ex + Math.sin(th1) * hw)} ${r1(ey - Math.cos(th1) * hw)}Z" fill="${c}" stroke="${dk}" stroke-width=".6" stroke-linejoin="round"/>`;
+    // gumička
+    const bandT = band, [bx, by] = B(bandT), bt = T(bandT), bw = w0 + (w1 - w0) * bandT;
+    o += `<ellipse cx="${r1(bx)}" cy="${r1(by)}" rx="${r1(bw * 0.62)}" ry="2.6" transform="rotate(${r1((bt * 180) / Math.PI + 90)} ${r1(bx)} ${r1(by)})" fill="#ffd23f" stroke="#d9a400" stroke-width=".6"/>`;
+    return o;
+  };
   const capS = (c) => `<path d="M72 56 Q68 20 100 17 Q132 20 128 56 Q124 40 100 38 Q76 40 72 56Z" fill="${c}"/>`;
   const napeBack = (c) => `<path d="M72 56 Q66 18 100 16 Q134 18 128 56 Q130 74 124 84 L76 84 Q70 74 72 56Z" fill="${c}"/>`;
   const bangs = (c) => `<path d="M72 58 Q66 20 100 17 Q134 20 128 58 Q125 44 114 38 Q104 49 86 44 Q76 48 72 58Z" fill="${c}"/>`;
@@ -262,8 +289,13 @@
         back: (c) => `<path d="M100 20 Q64 -12 55 30 Q53 44 60 58 Q68 44 84 33Z" fill="${c}"/><path d="M100 20 Q136 -12 145 30 Q147 44 140 58 Q132 44 116 33Z" fill="${lo(c)}"/><path d="M100 24 Q80 2 100 -4 Q120 2 100 24Z" fill="${c}"/><path d="M62 30 Q60 52 66 66 M138 30 Q140 52 134 66" stroke="${BF.mix(c, 0.3)}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>`,
         front: (c) => capS(c) + `<ellipse cx="100" cy="22" rx="10" ry="4.8" fill="#ff7fb5"/><ellipse cx="97" cy="21" rx="4" ry="1.6" fill="#fff" opacity=".4"/>` + shine(c, 'M82 36 Q96 28 114 32') },
       { id: 'rumi', name: 'Rumi', hint: '#ff7fb5',
-        back: napeBack,
-        front: (c) => bangs(c) + `<path d="M72 58 Q76 78 78 94 M128 58 Q124 78 122 94" stroke="${c}" stroke-width="3.4" fill="none" stroke-linecap="round"/>` + shine(c, 'M78 34 Q96 22 120 30') + chain(c, qpath([108, 36], [150, 70], [124, 140], 13), 7.6, 6.2, '#ff4fa0') },
+        // zadní vrstva: hladká hmota vlasů za hlavou + silný cop ZA hlavou, tělem i rukou
+        back: (c) => `<path d="M72 56 Q66 18 100 16 Q134 18 128 56 Q131 70 123 80 Q100 90 77 80 Q69 70 72 56Z" fill="${BF.mix(c, -0.1)}"/>` +
+          plait(c, [[108, 34], [142, 28], [153, 100], [134, 146]], 21, 17, 5.5, 0.82),
+        // přední vrstva: jen hladce stažené vlasy kolem čela a spánků
+        front: (c) => `<path d="M72 60 Q67 20 100 17 Q133 20 128 60 Q127 50 120 44 Q110 38 100 38 Q90 38 80 44 Q73 50 72 60Z" fill="${c}"/>` +
+          `<path d="M72 60 Q72 70 76 76 Q79 66 80 54Z M128 60 Q128 70 124 76 Q121 66 120 54Z" fill="${c}"/>` +
+          shine(c, 'M80 34 Q96 24 118 30') + `<path d="M100 18 Q99 28 100 38" stroke="${BF.mix(c, -0.25)}" stroke-width="1.3" fill="none" opacity=".6"/>` },
       { id: 'mira', name: 'Mira', hint: '#c4162f',
         back: (c) => `<path d="M70 56 Q62 14 100 14 Q138 14 130 56 Q146 100 142 140 Q120 150 100 144 Q80 150 58 140 Q54 100 70 56Z" fill="${c}"/>`,
         front: (c) => `<path d="M100 17 Q68 18 70 60 Q71 84 62 108 Q58 126 62 140 Q74 142 79 126 Q82 96 83 66 Q90 42 100 38 Q110 42 117 66 Q118 96 121 126 Q126 142 138 140 Q142 126 138 108 Q129 84 130 60 Q132 18 100 17Z" fill="${c}"/><path d="M100 17 L100 38" stroke="${lo(c)}" stroke-width="1.6"/>` + shine(c, 'M78 40 Q72 70 70 100') + shine(c, 'M122 40 Q128 70 130 100') + shine(c, 'M84 26 Q98 20 104 24') },

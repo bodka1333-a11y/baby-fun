@@ -599,6 +599,44 @@
         `<ellipse cx="${x}" cy="${y - 2}" rx="6.6" ry="3.4" fill="${skin}"/><ellipse cx="${x}" cy="${y + 3}" rx="6.6" ry="3.4" fill="${skin}"/><ellipse cx="${x}" cy="${y + 8}" rx="6" ry="3.2" fill="${skin}"/>`;
     } });
 
+
+  /* ======================= OUTFIT RUMI ======================= */
+  reg(['girl'], { key: 'rumijacket', slot: 'top', name: 'K-Pop bundička Rumi', pal: ['#ff8a1f'],
+    draw: (c, G, u) => {
+      const blk = '#1d1d24', dk = S(c, -0.22), e = 1.6, yH = 160;
+      const body = topBody(G, { yN: 112, yHem: yH, e, flare: 1.4, nw: 4 });
+      const slv = [-1, 1].map((d) => {
+        const p = BF.armPt(G, d, 0);
+        return `<path d="${BF.armSeg(G, d, 0, 0.3)}" stroke="${c}" stroke-width="${G.aw + 8.5}" fill="none"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${(G.aw + 8.5) / 2}" fill="${c}"/>`;
+      }).join('');
+      const trimS = [-1, 1].map((d) => `<path d="${BF.armSeg(G, d, 0.25, 0.3)}" stroke="${blk}" stroke-width="${G.aw + 9}" fill="none"/>`).join('');
+      // bílé tílko uprostřed + světle růžové lemy nahoře a dole
+      const tank = `<path d="M90 114 Q100 120 110 114 L111 ${yH - 1} L89 ${yH - 1}Z" fill="#fff"/><path d="M90 114 Q100 120 110 114 L110.4 119 Q100 125 89.6 119Z" fill="#ffc2dc"/><rect x="89" y="${yH - 7}" width="22" height="6.4" rx="1.6" fill="#ffc2dc"/>`;
+      const stripes = [-1, 1].map((d) => `<path d="M${100 + d * 12} 118 V${yH - 3} M${100 + d * 15.6} 119 V${yH - 3}" stroke="${blk}" stroke-width="2" stroke-linecap="round"/><path d="M${100 + d * 19} 121 V${yH - 4}" stroke="${blk}" stroke-width="1.1" opacity=".7" stroke-linecap="round"/>`).join('');
+      // nášivky: vlevo malý obdélníkový odznak, vpravo stylizovaný tmavý motiv
+      const patches = `<rect x="76" y="128" width="9.4" height="7" rx="1.6" fill="#2fb6c9" stroke="#fff" stroke-width=".8"/>${star(80.7, 131.5, 0.4, '#fff')}` +
+        `<circle cx="120" cy="131" r="6.2" fill="${blk}"/><path d="M116.6 133.4 Q120 126 123.4 130 Q121 133.4 118.6 131.4" stroke="#ff4fa0" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="121.6" cy="134.2" r="1" fill="#ffd23f"/>`;
+      return slv + trimS + `<path d="${body}" fill="${c}"/>` + shade(G, 114, yH, e) + tank + stripes +
+        neckline(G, 112, 4, blk, 3.4) + `<path d="${BF.band(G, yH - 5, yH, e + 1.2)}" fill="${blk}"/>` + patches +
+        `<path d="M${100 - G.sx(150) + 2} 128 V148 M${100 + G.sx(150) - 2} 128 V148" stroke="${dk}" stroke-width="1" opacity=".35"/>`;
+    } });
+
+  reg(['girl'], { key: 'rumiskirt', slot: 'bottom', name: 'K-Pop sukně Rumi', pal: ['#2f4a8a'],
+    draw: (c, G, u) => {
+      const lt = S(c, 0.3), dk = S(c, -0.25), hy = 216, hip = G.sx(192) + 2.6;
+      const L = [[100 - (G.sx(158) + 1.5), 158], [100 - (G.sx(176) + 2.3), 176], [100 - hip, 192], [100 - hip + 0.4, hy]];
+      const R = L.map(([x, y]) => [200 - x, y]).reverse();
+      const d = curve(L, false, 'M') + ` Q100 ${hy + 3} ${f1(R[0][0])} ${hy} ` + curve(R, false, 'L') + 'Z';
+      return `<path d="${d}" fill="${c}"/>` + shade(G, 160, hy, 2.3, 0.1) +
+        `<path d="${BF.band(G, 160.4, 171, 2)}" fill="#ff3f9a"/><path d="${BF.band(G, 158, 160.6, 1.8)}" fill="#1d1d24"/>` +
+        `<path d="M${100 - G.sx(168) - 1} 168 H${100 + G.sx(168) + 1}" stroke="#ff8cc6" stroke-width=".9" opacity=".7"/>` +
+        // střední stříbrný zip
+        `<path d="M100 171 V${hy}" stroke="#d5dae6" stroke-width="2.6" stroke-linecap="round"/><path d="M100 173 V${hy - 2}" stroke="#8d95a8" stroke-width="1.2" stroke-dasharray="1.2 1.6"/><rect x="98" y="172" width="4" height="7" rx="1.6" fill="#f4f6fb" stroke="#8d95a8" stroke-width=".6"/>` +
+        // obrysy kapes
+        [-1, 1].map((k) => `<path d="M${100 + k * (G.sx(172) - 3)} 172 Q${100 + k * (G.sx(190) - 2)} 188 ${100 + k * 14} 192" stroke="${lt}" stroke-width="1.3" fill="none" stroke-dasharray="2.6 2" stroke-linecap="round"/>`).join('') +
+        `<path d="M${100 - hip + 2} ${hy - 4} Q100 ${hy} ${100 + hip - 2} ${hy - 4}" stroke="${lt}" stroke-width="1.2" stroke-dasharray="2.6 2" fill="none"/>`;
+    } });
+
   /* ---------- široká paleta barev pro každý kus (12 barev) ---------- */
   BF.ALL_COLORS = ['#1d1d24', '#4a4d58', '#ffffff', '#e8383d', '#7a1f3d', '#1f3a8a', '#8fd0ff', '#8e5cf0', '#ff7fb5', '#ffd23f', '#8fe3c8', '#ff9a3c'];
   ITEMS.forEach((it) => {
