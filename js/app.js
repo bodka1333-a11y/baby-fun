@@ -97,12 +97,12 @@
     const pick = (slots) => slots.map((s) => eq[s]).filter(Boolean);
     gBack.innerHTML = style.back(hs.color);                                   // vlasy vzadu
     gBody.innerHTML = BF.body(g, state.skin);                                 // 1) tělo + sportovní set
-    const tat = byId[eq.tattoo], tc = tat && colorOf(tat);
-    gTat.innerHTML = tat ? `<g class="lyr" data-id="${tat.id}">${tat.body(tc, geo, 'tb')}</g>` : '';  // 1b) tetování (na kůži, pod oblečením)
+    const scars = Object.keys(eq).filter((k) => k.startsWith('scar-')).map((k) => byId[eq[k]]).filter(Boolean);
+    gTat.innerHTML = scars.map((t) => `<g class="lyr" data-id="${t.id}">${t.body(colorOf(t), geo, 'tb-' + t.id)}</g>`).join('');  // 1b) šrámy (na kůži, pod oblečením)
     gShoes.innerHTML = layer(pick(['shoes']));                                // 2) boty
     gBottom.innerHTML = dressOn ? '' : layer(pick(['bottom']));               // 3) spodní díl
     gTop.innerHTML = layer(pick(dressOn ? ['dress', 'outer'] : ['top', 'outer'])); // 4) vršek / šaty
-    gHead.innerHTML = BF.head(g, state.skin, state.eye, hs.color) + (tat && tat.face ? `<g class="lyr" data-id="${tat.id}">${tat.face(tc, geo, 'tf')}</g>` : '') + style.front(hs.color); // 5) hlava + vlasy
+    gHead.innerHTML = BF.head(g, state.skin, state.eye, hs.color) + scars.filter((t) => t.face).map((t) => `<g class="lyr" data-id="${t.id}">${t.face(colorOf(t), geo, 'tf-' + t.id)}</g>`).join('') + style.front(hs.color); // 5) hlava + vlasy
     gAcc.innerHTML = layer(pick(['necklace', 'bag', 'watch', 'hand']));       // 6) doplňky (tělo)
     gAccH.innerHTML = layer(pick(['glasses', 'hairacc', 'hat']));               //    doplňky (hlava)
     if (popId) {
@@ -286,11 +286,12 @@
   function buildGrid() {
     const items = tabItems();
     panel.className = 'panel grid';
-    panel.innerHTML = items.map((it) =>
+    const quick = state.tab === 'scars' ? `<div class="cell act" data-act="all" role="button">Vše</div><div class="cell act" data-act="none" role="button">Sundat<br>vše</div>` : '';
+    panel.innerHTML = quick + items.map((it) =>
       `<div class="cell${isEq(it) ? ' used' : ''}${state.sel === it.id ? ' sel' : ''}" data-id="${it.id}" role="button" aria-label="${it.name}" title="${it.name}">${iconSvg(it)}</div>`).join('');
   }
   panel.addEventListener('pointerdown', (e) => {
-    const c = e.target.closest('.cell'); if (!c || !panel.classList.contains('grid')) return;
+    const c = e.target.closest('.cell'); if (!c || !panel.classList.contains('grid') || c.dataset.act) return;
     beginTrack(e, byId[c.dataset.id], 'drawer', c);
   });
 
@@ -307,6 +308,7 @@
     const b = e.target.closest('.swatch'); if (!b) return;
     const it = byId[swEl.dataset.id];
     state.col[it.id] = +b.dataset.i;
+    if (state.tab === 'scars') tabItems().filter(isEq).forEach((x) => { state.col[x.id] = +b.dataset.i; });   // šrámy: přebarví všechny zapnuté
     state.sel = it.id;
     if (!isEq(it)) { equip(it); } else { render(); beep([740]); sparkle(); }
     refreshDrawer(false);
@@ -322,6 +324,13 @@
       swRow('Vlasy', 'hcolor', HAIRC[g], hs.color);
   }
   panel.addEventListener('click', (e) => {
+    const act = e.target.closest('.cell.act');
+    if (act) {
+      const eq = state.eq[state.gender];
+      tabItems().forEach((it) => { if (act.dataset.act === 'all') eq[it.slot] = it.id; else delete eq[it.slot]; });
+      render(); beep(act.dataset.act === 'all' ? [660, 880] : [420]); if (act.dataset.act === 'all') sparkle();
+      refreshDrawer(false); return;
+    }
     const b = e.target.closest('[data-k]');
     if (b && panel.classList.contains('look')) {
       const k = b.dataset.k, v = b.dataset.v, hs = state.hair[state.gender];

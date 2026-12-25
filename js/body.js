@@ -105,6 +105,20 @@
     return [0, 1].map((i) => (1 - t) * (1 - t) * p0[i] + 2 * (1 - t) * t * p1[i] + t * t * p2[i]);
   };
 
+
+  // silueta kůže (pro masku šrámů): nohy, chodidla, trup, krk, paže a ruce – vše bíle
+  BF.skinShapes = (G) => {
+    let o = '';
+    for (const d of [-1, 1]) {
+      o += `<path d="${BF.leg(G, d, 0, 198, 352)}" fill="#fff"/><ellipse cx="${100 + d * G.lc(350)}" cy="361" rx="12.5" ry="9" fill="#fff"/>`;
+      const [p0, p1, p2] = G.arm(d), h = G.hand(d);
+      o += `<path d="M${p0[0]} ${p0[1]} Q${p1[0]} ${p1[1]} ${p2[0]} ${p2[1]}" stroke="#fff" stroke-width="${G.aw}" fill="none" stroke-linecap="round"/><ellipse cx="${h[0] - d}" cy="${h[1]}" rx="6.8" ry="7.2" fill="#fff"/>`;
+    }
+    const L = G.prof.map(([y, x]) => [100 - x, y]), R = G.prof.map(([y, x]) => [100 + x, y]).reverse();
+    o += `<path d="${curve(L.concat([[100, 210]], R), true)}" fill="#fff"/>`;
+    o += `<path d="M${100 - G.nk} 72 L${100 + G.nk} 72 L${100 + G.nk + 1.5} 98 Q100 106 ${100 - G.nk - 1.5} 98Z" fill="#fff"/>`;
+    return o;
+  };
   /* ---------- tělo + výchozí sportovní set ---------- */
   BF.body = (g, skin) => {
     const G = BF.GEO[g], k = skin, s2 = BF.mix(k, -0.1), s3 = BF.mix(k, -0.18);

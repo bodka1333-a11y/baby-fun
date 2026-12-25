@@ -671,13 +671,22 @@
     draw: (c, G, u) => {
       const dk = S(c, -0.28), yH = 160, e = 1.6, blk = '#1d1d24';
       const body = topBody(G, { yN: 112, yHem: 170, e, flare: 0.6, nw: 4 });
-      const vest = BF.band(G, 119, yH, e + 0.8);
-      const straps = [-1, 1].map((d) => `<path d="M${100 + d * 13.5} 95 L${100 + d * 12.6} 123" stroke="${blk}" stroke-width="3.4" stroke-linecap="round"/>`).join('');
-      return sleeves(G, '#ffffff', 0.25, 3.5) + `<path d="${body}" fill="#ffffff"/>` + shade(G, 112, 170, e) + neckline(G, 112, 4, '#d9dce8', 2) +
-        `<path d="${vest}" fill="${c}" stroke="${dk}" stroke-width=".9"/><path d="${BF.band(G, 119, 123, e + 0.8)}" fill="${dk}" opacity=".55"/>` + shade(G, 120, yH, e + 0.8, 0.1) + straps +
-        `<path d="M100 123 V${yH}" stroke="#d5dae6" stroke-width="2.2"/><path d="M100 125 V${yH - 2}" stroke="#7c849a" stroke-width="1" stroke-dasharray="1.1 1.3"/><rect x="98.4" y="124" width="3.2" height="6" rx="1.4" fill="#f4f6fb" stroke="#7c849a" stroke-width=".5"/>` +
-        // růže vlevo na hrudi
-        `<g transform="translate(86 135)"><circle r="5" fill="#d12c3a"/><path d="M-3.4 -.8 Q0 -4.6 3.4 -.8 Q2.4 3.6 -.2 3.2 Q-2.6 2.6 -1.6 0" stroke="#7c1020" stroke-width="1" fill="none" stroke-linecap="round"/><circle cx="-1.6" cy="-2" r="1.3" fill="#ff7c88" opacity=".8"/><path d="M5 2 q4 2 3 5 q-4 -1 -3 -5Z" fill="#3aa86a"/></g>`;
+      // vestička / korzet: boky kopírují trup, nahoře zaoblený srdíčkový střih
+      const ys = []; for (let y = 128; y < yH; y += 8) ys.push(y); ys.push(yH);
+      const W = (y) => G.sx(y) + e + 0.6;
+      const top = 124.5, sp = 12.5, wt = W(128);
+      const vestP = (() => { // jednoduše: levý bok dolů, spodek, pravý bok nahoru
+        const l = ys.map((y) => `${f1(100 - W(y))} ${y}`), r = ys.map((y) => `${f1(100 + W(y))} ${y}`);
+        return `M${f1(100 - wt)} 128 Q${f1(100 - wt + 1.5)} ${top - 2} ${100 - sp} ${top - 3} Q${100 - sp / 2} ${top + 4.5} 100 ${top + 1.5} Q${100 + sp / 2} ${top + 4.5} ${100 + sp} ${top - 3} Q${f1(100 + wt - 1.5)} ${top - 2} ${f1(100 + wt)} 128 L${r.join(' L')} Q100 ${yH + 3} ${f1(100 - W(yH))} ${yH} L${l.slice().reverse().join(' L')}Z`;
+      })();
+      // tenké šikmé popruhy: od švu ramene k okraji vestičky
+      const straps = [-1, 1].map((d) => `<path d="M${100 + d * (G.sw - 7.5)} 98.5 Q${100 + d * 17} 110 ${100 + d * sp} ${top - 2.5}" stroke="${blk}" stroke-width="2" fill="none" stroke-linecap="round"/>`).join('');
+      return sleeves(G, '#ffffff', 0.25, 3.5) + `<path d="${body}" fill="#ffffff"/>` + shade(G, 112, 170, e) + neckline(G, 114, 4.5, '#d9dce8', 1.8) +
+        `<path d="${vestP}" fill="${c}" stroke="${dk}" stroke-width=".8" stroke-linejoin="round"/>` +
+        `<path d="M${f1(100 - wt + 2)} 134 Q${f1(100 - W(145) + 3)} 146 ${f1(100 - W(152) + 2)} 154 M${f1(100 + wt - 2)} 134 Q${f1(100 + W(145) - 3)} 146 ${f1(100 + W(152) - 2)} 154" stroke="${dk}" stroke-width="1" fill="none" opacity=".35"/>` +
+        straps +
+        `<path d="M100 ${top + 3} V${yH + 1}" stroke="#d5dae6" stroke-width="2"/><path d="M100 ${top + 5} V${yH - 1}" stroke="#7c849a" stroke-width=".9" stroke-dasharray="1.1 1.3"/><rect x="98.5" y="${top + 4}" width="3" height="5.4" rx="1.3" fill="#f4f6fb" stroke="#7c849a" stroke-width=".5"/>` +
+        `<g transform="translate(87 136)"><circle r="4.6" fill="#d12c3a"/><path d="M-3.1 -.7 Q0 -4.2 3.1 -.7 Q2.2 3.3 -.2 2.9 Q-2.4 2.4 -1.4 0" stroke="#7c1020" stroke-width=".9" fill="none" stroke-linecap="round"/><circle cx="-1.5" cy="-1.8" r="1.2" fill="#ff7c88" opacity=".8"/><path d="M4.6 2 q3.6 1.8 2.8 4.5 q-3.6 -1 -2.8 -4.5Z" fill="#3aa86a"/></g>`;
     } });
 
   reg(['girl'], { key: 'zskirt', slot: 'bottom', name: 'Sukně Zoey', pal: ['#1f3a8a'],
@@ -724,59 +733,83 @@
         `<path d="M${cx - 14} 366 Q${cx - 14.6} 376 ${cx - 8} 377 L${cx + 8} 377 Q${cx + 14.6} 376 ${cx + 14} 366Z" fill="#f2f2f6" stroke="${dk}" stroke-width="1"/><path d="M${cx - 13.4} 369 H${cx + 13.4}" stroke="#c7ccdc" stroke-width="1"/>`;
     }) });
 
-  /* ======================= TETOVÁNÍ / ZNAKY ======================= */
-  // klikatá bleskovitá čára podél paže s větvemi
-  const boltArm = (G, d, t0, t1, c, o = {}) => {
-    const n = o.n || 9, pts = [];
+  /* ======================= ŠRÁMY (kombinovatelné, oříznuté siluetou kůže) ======================= */
+  const glowPath = (d, c, w = 1.4) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w * 2.8}" opacity=".2" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const sm = (pts) => curve(pts, false, 'M');
+  // větev: z bodu P ve směru (dx,dy) – plynulý oblouk
+  const branch = (P, dx, dy, bend = 0.35) => `M${f1(P[0])} ${f1(P[1])} Q${f1(P[0] + dx * 0.5 - dy * bend)} ${f1(P[1] + dy * 0.5 + dx * bend)} ${f1(P[0] + dx)} ${f1(P[1] + dy)}`;
+  const masked = (u, G, inner) => `<mask id="sk-${u}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="400">${BF.skinShapes(G)}</mask><g mask="url(#sk-${u})">${inner}</g>`;
+  const unitN = (a, b) => { const tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [tx / l, ty / l, -ty / l, tx / l]; };
+
+  const armVein = (G, d, c) => {
+    const pts = [], n = 8;
     for (let i = 0; i <= n; i++) {
-      const t = t0 + (t1 - t0) * (i / n), p = BF.armPt(G, d, t), q = BF.armPt(G, d, Math.min(1, t + 0.02)), r = BF.armPt(G, d, Math.max(0, t - 0.02));
-      const tx = q[0] - r[0], ty = q[1] - r[1], l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l, off = (i % 2 ? 1 : -1) * (o.w || 3.2) * (i === 0 || i === n ? 0.3 : 1);
-      pts.push([p[0] + nx * off, p[1] + ny * off, nx, ny, tx / l, ty / l]);
+      const t = 0.03 + 0.94 * (i / n), p = BF.armPt(G, d, t), q = BF.armPt(G, d, Math.min(1, t + 0.03)), r = BF.armPt(G, d, Math.max(0, t - 0.03));
+      const [tx, ty, nx, ny] = unitN(r, q), off = Math.sin(i * 1.25 + (d > 0 ? 0 : 1.6)) * G.aw * 0.26;
+      pts.push([p[0] + nx * off, p[1] + ny * off, tx, ty, nx, ny]);
     }
-    let main = 'M' + pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join(' L'), br = '';
-    pts.forEach((p, i) => { if (i % 2 === 1 && i < n) br += `M${f1(p[0])} ${f1(p[1])} l${f1(p[2] * (i % 4 === 1 ? 4.6 : -4.6) + p[4] * 3.4)} ${f1(p[3] * (i % 4 === 1 ? 4.6 : -4.6) + p[5] * 3.4)} `; });
-    return `<path d="${main} ${br}" fill="none" stroke="${c}" stroke-width="3.6" opacity=".22" stroke-linejoin="round" stroke-linecap="round"/><path d="${main} ${br}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    let o = glowPath(sm(pts), c, 1.5), br = '';
+    [2, 4, 6].forEach((i, k) => { const p = pts[i], sd = (k % 2 ? -1 : 1); br += branch(p, p[4] * sd * 6 + p[2] * 5, p[5] * sd * 6 + p[3] * 5) + ' '; });
+    o += glowPath(br, c, 1);
+    // obtáčející oblouky kolem paže
+    [0.3, 0.62, 0.9].forEach((t) => { const p = BF.armPt(G, d, t), q = BF.armPt(G, d, Math.min(1, t + 0.03)), r = BF.armPt(G, d, t - 0.03), [tx, ty, nx, ny] = unitN(r, q), h = G.aw * 0.5; o += glowPath(`M${f1(p[0] - nx * h)} ${f1(p[1] - ny * h)} Q${f1(p[0] + tx * 3)} ${f1(p[1] + ty * 3)} ${f1(p[0] + nx * h)} ${f1(p[1] + ny * h)}`, c, 0.8); });
+    return o;
   };
-  const glowPath = (d, c, w = 1.4) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w * 2.6}" opacity=".22" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const tArms = (c, G) => boltArm(G, -1, 0.04, 0.95, c) + boltArm(G, 1, 0.04, 0.95, c);
-  const tShoulder = (c, G) => [-1, 1].map((d) => boltArm(G, d, 0.0, 0.5, c, { n: 7, w: 4.2 })).join('') +
-    [-1, 1].map((d) => glowPath(`M${100 + d * (G.sw - 6)} 99 l${d * 5} 6 l${-d * 3} 3 l${d * 5} 6`, c, 1.2)).join('');
-  const tNeck = (c, G) => glowPath('M100 90 L97 95 L102 99 L98 104 L100 108', c, 1.3) +
-    glowPath('M97 100 L86 102 L80 99 M86 102 L83 107 M103 100 L114 102 L120 99 M114 102 L117 107', c, 1.2) +
-    glowPath(`M${100 - G.sw + 4} 100 L88 101 M${100 + G.sw - 4} 100 L112 101`, c, 0.9);
-  const tFace = (c) => glowPath('M123 46 L118 53 L123 59 L117 66 L121 73 L115 78 M117 66 L110 70 L108 76 M121 73 L126 76', c, 1.2) +
-    glowPath('M103.6 66.5 Q111 73 118.4 66.5', c, 0.9) + `<circle cx="125" cy="53" r="1.1" fill="${c}"/><circle cx="104.5" cy="52" r="0.9" fill="${c}" opacity=".7"/>`;
-  const regTat = (key, name, parts, head) => reg(['girl', 'boy'], {
-    key, slot: 'tattoo', name, head: !!head,
-    pal: ['#b84dff', '#ff3fa4', '#2f4fd6', '#1d1d24', '#ffc933', '#33e0ff', '#ffffff', '#7cff6b', '#e8383d', '#8e5cf0', '#ff9a3c', '#4a4d58'],
-    body: (c, G) => (parts.body ? parts.body(c, G) : ''),
-    face: parts.face ? (c) => parts.face(c) : null,
-    draw: (c, G) => (parts.body ? parts.body(c, G) : '') + (parts.face ? parts.face(c) : '') });
-  regTat('tarms', 'Blesky na pažích', { body: tArms });
-  regTat('tshoulder', 'Znaky na ramenou', { body: tShoulder });
-  regTat('tneck', 'Krk a klíční kost', { body: tNeck });
-  regTat('tface', 'Znak na tváři', { face: tFace }, true);
-  regTat('tfull', 'Kompletní sada', { body: (c, G) => tArms(c, G) + tNeck(c, G), face: tFace });
+  const legVein = (G, d, c) => {
+    const pts = []; let o = '', br = '';
+    for (let y = 216, i = 0; y <= 346; y += 16, i++) pts.push([100 + d * G.lc(y) + Math.sin(i * 1.2 + (d > 0 ? 0 : 1.5)) * G.lw(y) * 0.2, y, G.lw(y)]);
+    o += glowPath(sm(pts), c, 1.5);
+    [1, 3, 5].forEach((i, k) => { const p = pts[i], sd = k % 2 ? -1 : 1; br += branch(p, sd * 6.5, 6, 0.3) + ' '; });
+    o += glowPath(br, c, 1);
+    [250, 300, 340].forEach((y) => { const x = 100 + d * G.lc(y), h = G.lw(y) * 0.46; o += glowPath(`M${f1(x - h)} ${y} Q${f1(x)} ${y + 3.4} ${f1(x + h)} ${y}`, c, 0.8); });
+    return o;
+  };
+  const bArms = (c, G, u) => masked(u, G, armVein(G, -1, c) + armVein(G, 1, c));
+  const bLegs = (c, G, u) => masked(u, G, legVein(G, -1, c) + legVein(G, 1, c));
+  const bShoulder = (c, G, u) => masked(u, G, [-1, 1].map((d) => {
+    const sx = G.sw - 4, a = BF.armPt(G, d, 0.06), b = BF.armPt(G, d, 0.24);
+    return glowPath(sm([[100 + d * 9, 97], [100 + d * (sx * 0.55), 99.5], [100 + d * sx, 103], [a[0], a[1] + 2], [b[0] - d * 0.5, b[1]]]), c, 1.4) +
+      glowPath(branch([100 + d * (sx * 0.55), 99.5], d * 5, 8, 0.4) + ' ' + branch([100 + d * sx, 103], d * 1, 9, -0.5) + ' ' + branch([100 + d * 18, 98.6], d * 6, -4.5, 0.4) + ' ' + branch([100 + d * 14, 100], d * 3, 9, 0.35), c, 0.95);
+  }).join(''));
+  const bNeck = (c, G, u) => masked(u, G, glowPath(sm([[100, 88], [98.8, 93], [101.2, 98.5], [100, 105]]), c, 1.4) +
+    [-1, 1].map((d) => glowPath(sm([[100 + d * 1.6, 99], [100 + d * 8, 101.2], [100 + d * 16, 100.4], [100 + d * 23, 103.4]]), c, 1.2) +
+      glowPath(branch([100 + d * 8, 101.2], d * 3, 7, 0.3) + ' ' + branch([100 + d * 16, 100.4], d * 2, -7, -0.3) + ' ' + branch([100 + d * 5, 96], d * 6, -5, 0.4), c, 0.85)).join(''));
+  // obličej (souřadnice hlavy): jen vnější strana tváře a spánek – mimo oči i pusu
+  const fFace = (c, G, u) => {
+    const rx = (G.head === 'g' ? 26.6 : 27.4) - 0.8;
+    return `<mask id="fk-${u}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="120"><ellipse cx="100" cy="54.5" rx="${rx}" ry="29.7" fill="#fff"/></mask><g mask="url(#fk-${u})">` +
+      glowPath('M124.5 40 Q120.5 47 122.6 54 Q124.2 61 120.6 67 Q118.2 72.5 113.4 77.5', c, 1.25) +
+      glowPath('M122.6 54 Q126 57 126.5 62 M120.6 67 Q125 69 126 74 M119.6 69.8 Q116 69.6 113 72.6 M123 45 Q119.4 43.6 117.5 40', c, 0.85) +
+      glowPath('M107 69 Q112.4 72.2 118.2 68.4', c, 0.8) + `<circle cx="123.8" cy="49" r="0.9" fill="${c}"/><circle cx="117" cy="75.6" r="0.8" fill="${c}"/></g>`;
+  };
+  const SCARS = [['sarms', 'Paže', bArms], ['sshoulder', 'Ramena', bShoulder], ['sneck', 'Krk a klíční kost', bNeck], ['sface', 'Obličej', null, fFace], ['slegs', 'Nohy', bLegs]];
+  const SCAR_PAL = ['#b84dff', '#ff3fa4', '#2f4fd6', '#1d1d24', '#ffc933', '#33e0ff', '#ffffff', '#7cff6b', '#e8383d', '#8e5cf0', '#ff9a3c', '#4a4d58'];
+  SCARS.forEach(([key, name, body, face]) => reg(['girl', 'boy'], {
+    key, slot: 'scar-' + key, name, head: !!face && !body, pal: SCAR_PAL,
+    body: (c, G, u) => (body ? body(c, G, u) : ''),
+    face: face ? (c, G, u) => face(c, G, u) : null,
+    draw: (c, G, u) => (body ? body(c, G, u + 'i') : '') + (face ? face(c, G, u + 'j') : '') }));
 
   /* ---------- široká paleta barev pro každý kus (12 barev) ---------- */
   BF.ALL_COLORS = ['#1d1d24', '#4a4d58', '#ffffff', '#e8383d', '#7a1f3d', '#1f3a8a', '#8fd0ff', '#8e5cf0', '#ff7fb5', '#ffd23f', '#8fe3c8', '#ff9a3c'];
   ITEMS.forEach((it) => {
-    if (it.slot === 'tattoo') return;
+    if (it.slot.startsWith('scar-')) return;
     const def = it.pal[0];
     it.pal = [def].concat(BF.ALL_COLORS.filter((c) => c.toLowerCase() !== def.toLowerCase())).slice(0, 12);
   });
 
   /* ---------- rozdělení do záložek ---------- */
   BF.ITEMS = ITEMS;
-  BF.SLOT_GROUP = { dress: 'top', top: 'top', outer: 'top', bottom: 'bottom', shoes: 'shoes', necklace: 'acc', bag: 'acc', watch: 'acc', hand: 'acc', tattoo: 'tattoo', glasses: 'acc', hat: 'acc', hairacc: 'acc' };
-  BF.SLOT_Z = { tattoo: 0, dress: 0, top: 1, outer: 2, bottom: 0, shoes: 0, necklace: 0, bag: 1, watch: 2, hand: 3, glasses: 4, hairacc: 5, hat: 6 };
+  BF.SLOT_GROUP = { dress: 'top', top: 'top', outer: 'top', bottom: 'bottom', shoes: 'shoes', necklace: 'acc', bag: 'acc', watch: 'acc', hand: 'acc', glasses: 'acc', hat: 'acc', hairacc: 'acc' };
+  SCARS.forEach((x) => { BF.SLOT_GROUP['scar-' + x[0]] = 'scars'; });
+  BF.SLOT_Z = { dress: 0, top: 1, outer: 2, bottom: 0, shoes: 0, necklace: 0, bag: 1, watch: 2, hand: 3, glasses: 4, hairacc: 5, hat: 6 };
   BF.TABS = [
     { id: 'tops', name: 'Vršky', slots: ['top', 'outer'] },
     { id: 'bottoms', name: 'Spodky', slots: ['bottom'] },
     { id: 'dresses', name: 'Šaty', slots: ['dress'], only: 'girl' },
     { id: 'shoes', name: 'Boty', slots: ['shoes'] },
     { id: 'acc', name: 'Doplňky', slots: ['necklace', 'bag', 'watch', 'hand', 'glasses', 'hat', 'hairacc'] },
-    { id: 'tattoo', name: 'Tetování', slots: ['tattoo'] },
+    { id: 'scars', name: 'Šrámy', slots: SCARS.map((x) => 'scar-' + x[0]) },
     { id: 'look', name: 'Vzhled' },
     { id: 'bg', name: 'Pozadí' },
   ];
