@@ -25,7 +25,22 @@
   };
 
   const doll = $('#doll'), hint = $('#hint'), gBack = $('#L-back'), gBody = $('#L-body'), gShoes = $('#L-shoes'),
-    gBottom = $('#L-bottom'), gTop = $('#L-top'), gHead = $('#L-head'), gAcc = $('#L-acc');
+    gBottom = $('#L-bottom'), gTop = $('#L-top'), gHead = $('#L-head'), gAcc = $('#L-acc'), gAccH = $('#L-acch');
+
+  /* ---------- chibi proporce: hlava větší, tělo svisle stlačené ---------- */
+  const HS = 1.55, HP = [100, 84], K = 0.72, BP = 88;
+  $('#G-hback').setAttribute('transform', `translate(${HP[0] * (1 - HS)} ${HP[1] * (1 - HS)}) scale(${HS})`);
+  $('#G-head').setAttribute('transform', $('#G-hback').getAttribute('transform'));
+  $('#G-ahead').setAttribute('transform', $('#G-hback').getAttribute('transform'));
+  $('#G-body').setAttribute('transform', `translate(0 ${BP * (1 - K)}) scale(1 ${K})`);
+  $('#G-abody').setAttribute('transform', $('#G-body').getAttribute('transform'));
+  const HEAD_SLOTS = ['glasses', 'hat', 'hairacc'];
+  const isHeadItem = (it) => HEAD_SLOTS.includes(it.slot);
+  const mapPt = (it, x, y) => (isHeadItem(it) ? [HP[0] + (x - HP[0]) * HS, HP[1] + (y - HP[1]) * HS] : [x, BP + (y - BP) * K]);
+  const svgBox = (it) => { // obdélník kusu v souřadnicích SVG (po chibi transformaci)
+    const b = boxCache[it.id + state.skin], p0 = mapPt(it, b[0], b[1]), p1 = mapPt(it, b[0] + b[2], b[1] + b[3]);
+    return [p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]];
+  };
 
   /* ---------- zvuk (Web Audio, žádné soubory) ---------- */
   let ac = null;
@@ -88,7 +103,8 @@
     gBottom.innerHTML = dressOn ? '' : layer(pick(['bottom']));               // 3) spodní díl
     gTop.innerHTML = layer(pick(dressOn ? ['dress', 'outer'] : ['top', 'outer'])); // 4) vršek / šaty
     gHead.innerHTML = BF.head(g, state.skin, state.eye, hs.color) + style.front(hs.color); // 5) hlava + vlasy
-    gAcc.innerHTML = layer(pick(['necklace', 'bag', 'watch', 'hand', 'glasses', 'hairacc', 'hat'])); // 6) doplňky
+    gAcc.innerHTML = layer(pick(['necklace', 'bag', 'watch', 'hand']));       // 6) doplňky (tělo)
+    gAccH.innerHTML = layer(pick(['glasses', 'hairacc', 'hat']));               //    doplňky (hlava)
     if (popId) {
       const n = doll.querySelector(`.lyr[data-id="${popId}"]`);
       if (n) n.classList.add('pop');
@@ -131,15 +147,21 @@
   }
 
   /* ---------- geometrie obrazovka <-> postavička ---------- */
-  const rectOf = (b) => {
-    const m = doll.getScreenCTM();
+  const rectOf = (it) => {
+    const m = doll.getScreenCTM(), b = svgBox(it);
     return { left: m.e + m.a * b[0], top: m.f + m.d * b[1], width: m.a * b[2], height: m.d * b[3] };
   };
-  const toDoll = (x, y) => { const p = doll.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(doll.getScreenCTM().inverse()); };
+  const toSvg = (x, y) => { const p = doll.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(doll.getScreenCTM().inverse()); };
+  // velkorysá tolerance v souřadnicích SVG: uvnitř obdélníku kusu (+okraj) nebo blízko středu
   function isNear(it, x, y) {
-    const p = toDoll(x, y), b = boxOf(it), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, m = 26;
-    const inBox = p.x > b[0] - m && p.x < b[0] + b[2] + m && p.y > b[1] - m && p.y < b[1] + b[3] + m;
-    return inBox || Math.hypot(p.x - cx, p.y - cy) <= 80;
+    const p = toSvg(x, y), b = svgBox(it), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, m = 24;
+    return (p.x > b[0] - m && p.x < b[0] + b[2] + m && p.y > b[1] - m && p.y < b[1] + b[3] + m) || Math.hypot(p.x - cx, p.y - cy) <= 70;
+  }
+  // skutečný obdélník obsahu ikonky v buňce (meet) – aby létající kus nepodskočil
+  function cellRect(cell) {
+    const sv = cell.querySelector('svg'), r = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal;
+    const sc = Math.min(r.width / vb.width, r.height / vb.height), w = vb.width * sc, h = vb.height * sc;
+    return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
   }
 
   /* ---------- přetahování + ťuknutí (Pointer Events) ---------- */
@@ -161,14 +183,14 @@
   function startDrag(e) {
     const { it, source, cell } = track;
     let rect;
-    if (source === 'doll') { rect = rectOf(boxOf(it)); unequip(it, false); }
-    else { const sv = cell.querySelector('svg').getBoundingClientRect(); rect = sv; cell.classList.add('dragging'); }
+    if (source === 'doll') { rect = rectOf(it); unequip(it, false); }
+    else { rect = cellRect(cell); cell.classList.add('dragging'); }
     const fly = document.createElement('div');
     fly.className = 'fly';
-    fly.innerHTML = iconSvg(it);
+    fly.innerHTML = iconSvg(it).replace('preserveAspectRatio="xMidYMid meet"', 'preserveAspectRatio="none"');
     fly.style.width = rect.width + 'px'; fly.style.height = rect.height + 'px';
     document.body.appendChild(fly);
-    const b = boxOf(it);
+    const b = svgBox(it);
     hint.setAttribute('cx', b[0] + b[2] / 2); hint.setAttribute('cy', b[1] + b[3] / 2);
     hint.classList.add('show');
     drag = { it, source, cell, fly, w: rect.width, h: rect.height };
@@ -204,9 +226,9 @@
   function finishDrop(ok, e) {
     const d = drag; drag = null; endTrack();
     hint.classList.remove('show', 'near');
-    const target = ok ? rectOf(boxOf(d.it)) : (() => {
-      const c = $(`.cell[data-id="${d.it.id}"] svg`);
-      return c ? c.getBoundingClientRect() : { left: e.clientX - 4, top: e.clientY + 40, width: 8, height: 8 };
+    const target = ok ? rectOf(d.it) : (() => {
+      const c = $(`.cell[data-id="${d.it.id}"]`);
+      return c ? cellRect(c) : { left: e.clientX - 4, top: e.clientY + 40, width: 8, height: 8 };
     })();
     d.fly.classList.add(ok ? 'snap' : 'back');
     if (!ok && !$(`.cell[data-id="${d.it.id}"]`)) d.fly.style.opacity = '0';
@@ -385,5 +407,5 @@
   /* ---------- start ---------- */
   setScene(state.scene);
   ensureBoxes(); render(); buildTabs(); refreshDrawer(true);
-  window.__BF = { state, iconSvg, equip, render, setGender, byId, boxOf, refreshDrawer }; // pro ladění
+  window.__BF = { state, svgBox, iconSvg, equip, render, setGender, byId, boxOf, refreshDrawer }; // pro ladění
 })();

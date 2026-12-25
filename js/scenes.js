@@ -37,27 +37,31 @@
         <ellipse cx="120" cy="700" rx="14" ry="8" fill="#ffd0e0"/><path d="M110 700 q10 -10 20 0" stroke="#ff9cc2" stroke-width="2" fill="none"/>` },
 
     { id: 'room', name: 'Pokojíček',
-      svg: `<defs>${lg('rw', [[0, '#ffe4ef'], [1, '#ffd0e4']])}${lg('rf', [[0, '#e9bf94'], [1, '#d59f6f']])}${lg('rm', [[0, '#e6f7ff'], [1, '#b8dff5']])}</defs>
+      svg: `<defs>${lg('rw', [[0, '#ffe9f2'], [1, '#ffd3e6']])}${lg('rf', [[0, '#f0c9a2'], [1, '#e2ac80']])}${lg('rm', [[0, '#eaf8ff'], [1, '#c4e6f8']])}${lg('rfade', [[0, '#fff', 0], [1, '#fff', 0.9]])}${rg('rrug', [[0, '#ffd0e4', 1], [1, '#ffb7d5', 1]])}<filter id="rblur"><feGaussianBlur stdDeviation="5"/></filter></defs>
         <rect width="400" height="800" fill="url(#rw)"/>
-        ${Array.from({ length: 10 }, (_, i) => `<rect x="${i * 44 + 8}" y="0" width="14" height="560" fill="#fff" opacity=".35"/>`).join('')}
-        <rect y="545" width="400" height="255" fill="url(#rf)"/>${Array.from({ length: 6 }, (_, i) => `<path d="M0 ${575 + i * 42} H400" stroke="#b9855a" stroke-width="1.5" opacity=".4"/>`).join('')}
-        <rect y="535" width="400" height="14" fill="#fff" opacity=".85"/>
-        <g><rect x="22" y="150" width="104" height="370" rx="52" fill="#f2c96b"/><rect x="31" y="159" width="86" height="352" rx="43" fill="url(#rm)"/><path d="M52 190 L96 330 M44 260 L92 400" stroke="#fff" stroke-width="10" opacity=".35"/></g>
-        <g><rect x="270" y="140" width="110" height="130" rx="8" fill="#fff"/><rect x="278" y="148" width="94" height="114" fill="#bfe6ff"/><path d="M325 148 V262 M278 205 H372" stroke="#fff" stroke-width="5"/>
-          <path d="M262 132 Q290 150 292 280 L262 280Z M388 132 Q360 150 358 280 L388 280Z" fill="#ff9cc2"/></g>
-        <path d="M0 70 Q100 110 200 70 T400 70" stroke="#a97a50" stroke-width="2" fill="none"/>
-        ${[20, 70, 120, 170, 220, 270, 320, 370].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 98 : 82}" r="6" fill="${['#ffd35c', '#ff7aa8', '#8fd3ff', '#9fe0b8'][i % 4]}"/><circle cx="${x}" cy="${i % 2 ? 98 : 82}" r="13" fill="${['#ffd35c', '#ff7aa8', '#8fd3ff', '#9fe0b8'][i % 4]}" opacity=".25"/>`).join('')}
-        <rect x="290" y="330" width="90" height="10" rx="3" fill="#fff"/><rect x="305" y="300" width="22" height="30" rx="4" fill="#ff9cc2"/><circle cx="350" cy="316" r="14" fill="#7fd6a0"/><path d="M350 330 V310 M344 312 l6 -10 6 10" stroke="#3fae6a" stroke-width="3" fill="none"/>
-        <ellipse cx="200" cy="610" rx="180" ry="44" fill="#ffb7d5"/><ellipse cx="200" cy="610" rx="150" ry="34" fill="#ffd0e4"/>` },
+        ${Array.from({ length: 7 }, (_, i) => `<rect x="${i * 62 - 10}" y="-20" width="30" height="590" rx="15" fill="#fff" opacity=".28"/>`).join('')}
+        <rect y="540" width="400" height="260" fill="url(#rf)"/>${Array.from({ length: 5 }, (_, i) => `<path d="M0 ${580 + i * 46} Q200 ${572 + i * 46} 400 ${580 + i * 46}" stroke="#c28f63" stroke-width="2" fill="none" opacity=".25" stroke-linecap="round"/>`).join('')}
+        <rect y="512" width="400" height="34" fill="url(#rfade)"/>
+        <g><rect x="22" y="150" width="108" height="372" rx="54" fill="#f6d27c"/><rect x="31" y="159" width="90" height="354" rx="45" fill="url(#rm)"/><path d="M54 192 Q76 260 98 336" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".4"/><path d="M44 270 Q66 330 88 404" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".3"/></g>
+        <g><rect x="268" y="138" width="114" height="136" rx="20" fill="#fff"/><rect x="277" y="147" width="96" height="118" rx="14" fill="#cdebff"/><path d="M325 150 V262 M280 205 H370" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+          <path d="M258 128 Q296 152 292 284 Q276 290 258 284Z M392 128 Q354 152 358 284 Q374 290 392 284Z" fill="#ffa8cc"/><rect x="268" y="272" width="114" height="12" rx="6" fill="#fff"/></g>
+        <path d="M0 66 Q100 112 200 70 T400 66" stroke="#b9895e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        ${[20, 70, 120, 170, 220, 270, 320, 370].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 100 : 84}" r="6" fill="${['#ffd35c', '#ff7aa8', '#8fd3ff', '#9fe0b8'][i % 4]}"/><circle cx="${x}" cy="${i % 2 ? 100 : 84}" r="15" fill="${['#ffd35c', '#ff7aa8', '#8fd3ff', '#9fe0b8'][i % 4]}" opacity=".22"/>`).join('')}
+        <rect x="288" y="338" width="96" height="12" rx="6" fill="#fff"/><rect x="304" y="304" width="24" height="34" rx="9" fill="#ffa8cc"/><circle cx="352" cy="320" r="16" fill="#8ad8a8"/><path d="M352 336 V314 M345 316 q7 -11 14 0" stroke="#49b077" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="200" cy="578" rx="190" ry="42" fill="#ffb7d5" opacity=".9"/><ellipse cx="200" cy="578" rx="154" ry="31" fill="url(#rrug)"/>` },
 
     { id: 'street', name: 'Město',
-      svg: `<defs>${lg('ts', [[0, '#5b4aa8'], [0.45, '#e86f9a'], [0.72, '#ffb36b'], [1, '#ffd89a']])}${lg('tr', [[0, '#585074'], [1, '#403a58']])}</defs>
-        <rect width="400" height="600" fill="url(#ts)"/><circle cx="130" cy="420" r="62" fill="#ffe08a" opacity=".9"/><rect y="440" width="400" height="30" fill="#ffd89a" opacity=".0"/>
-        ${sparkles([[60, 70, 0.7], [310, 110, 0.9], [220, 40, 0.6], [350, 220, 0.6]], '#fff')}
-        ${[[0, 330, 70, 240], [66, 270, 60, 300], [122, 360, 80, 210], [210, 300, 56, 270], [262, 240, 70, 330], [330, 340, 76, 230]].map(([x, y, w, h], i) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${i % 2 ? '#3d3266' : '#4a3d78'}"/>` + Array.from({ length: Math.floor(h / 34) }, (_, r) => Array.from({ length: Math.floor(w / 22) }, (_, cc) => ((r * 7 + cc * 3 + i) % 3 ? `<rect x="${x + 7 + cc * 22}" y="${y + 10 + r * 34}" width="11" height="15" fill="#ffd35c" opacity=".85"/>` : '')).join('')).join('')).join('')}
-        <rect y="565" width="400" height="235" fill="url(#tr)"/><rect y="560" width="400" height="14" fill="#8a82a8"/>
-        ${[30, 120, 210, 300].map((x) => `<rect x="${x}" y="700" width="50" height="8" rx="4" fill="#fff" opacity=".55"/>`).join('')}
-        <g><rect x="352" y="380" width="6" height="190" fill="#2a2342"/><path d="M355 384 q-26 0 -26 10" stroke="#2a2342" stroke-width="5" fill="none"/><circle cx="329" cy="398" r="10" fill="#ffd35c"/><circle cx="329" cy="398" r="26" fill="#ffd35c" opacity=".25"/></g>` },
+      svg: `<defs>${lg('ts', [[0, '#6a58b8'], [0.42, '#f08aac'], [0.72, '#ffc08a'], [1, '#ffe2ad']])}${lg('tr', [[0, '#6a6288'], [1, '#4a4468']])}${lg('tb1', [[0, '#5a4a92'], [1, '#3f3470']])}${lg('tb2', [[0, '#6c5aa6'], [1, '#4a3c80']])}${lg('thz', [[0, '#ffe2ad', 0], [1, '#ffd0a0', 0.8]])}${rg('tsun', [[0, '#fff0b8', 1], [0.55, '#ffd98a', 0.9], [1, '#ffd98a', 0]])}${rg('tlamp', [[0, '#ffe9a0', 0.9], [1, '#ffe9a0', 0]])}<filter id="tb"><feGaussianBlur stdDeviation="3"/></filter></defs>
+        <rect width="400" height="600" fill="url(#ts)"/>
+        <circle cx="132" cy="430" r="120" fill="url(#tsun)"/><circle cx="132" cy="430" r="52" fill="#fff0b8" opacity=".95"/>
+        <g filter="url(#tb)" opacity=".7">${cloud(300, 150, 1.4, 0.35)}${cloud(80, 220, 1.1, 0.3)}</g>
+        ${sparkles([[60, 70, 0.7], [310, 96, 0.9], [220, 40, 0.6], [350, 210, 0.6]], '#fff')}
+        ${[[-14, 330, 90, 260, 0], [70, 268, 70, 330, 1], [128, 360, 92, 240, 0], [216, 300, 64, 300, 1], [270, 238, 80, 360, 0], [340, 342, 90, 260, 1]].map(([x, y, w, h, k], i) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="url(#tb${k + 1})"/>` + Array.from({ length: Math.floor((h - 24) / 38) }, (_, r) => Array.from({ length: Math.floor((w - 12) / 24) }, (_, cc) => ((r * 7 + cc * 3 + i) % 3 ? `<rect x="${x + 11 + cc * 24}" y="${y + 18 + r * 38}" width="13" height="18" rx="6" fill="#ffdc8a" opacity=".62"/>` : `<rect x="${x + 11 + cc * 24}" y="${y + 18 + r * 38}" width="13" height="18" rx="6" fill="#fff" opacity=".1"/>`)).join('')).join('')).join('')}
+        <rect y="470" width="400" height="110" fill="url(#thz)"/>
+        <rect y="556" width="400" height="244" fill="url(#tr)"/><rect y="548" width="400" height="22" rx="11" fill="#9a92b8"/><rect y="548" width="400" height="8" rx="4" fill="#fff" opacity=".25"/>
+        ${[30, 130, 230, 330].map((x) => `<rect x="${x - 6}" y="700" width="62" height="10" rx="5" fill="#fff" opacity=".45"/>`).join('')}
+        <ellipse cx="200" cy="590" rx="170" ry="22" fill="#fff" opacity=".12"/>
+        <g><circle cx="346" cy="384" r="42" fill="url(#tlamp)"/><rect x="342" y="396" width="8" height="160" rx="4" fill="#3a2f62"/><path d="M346 400 Q346 380 326 384" stroke="#3a2f62" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="326" cy="388" r="11" fill="#ffe08a"/></g>` },
 
     { id: 'meadow', name: 'Louka',
       svg: `<defs>${lg('ms', [[0, '#9fdcff'], [1, '#effaff']])}${lg('mg', [[0, '#9be59a'], [1, '#5fbf68']])}${rg('mgl', [[0, '#fff6b0', 0.9], [1, '#fff6b0', 0]])}</defs>
@@ -68,15 +72,15 @@
         <g transform="translate(300 380)"><ellipse rx="8" ry="5" transform="rotate(-30)" fill="#ff9cc2"/><ellipse cx="9" rx="8" ry="5" transform="rotate(30 9 0)" fill="#c9a6ff"/></g>` },
 
     { id: 'runway', name: 'Módní molo',
-      svg: `<defs>${lg('rb', [[0, '#1d1240'], [1, '#43257a']])}${lg('rfl', [[0, '#5a3a9a'], [1, '#2b1a55']])}${lg('rb1', [[0, '#fff', 0.5], [1, '#fff', 0]])}</defs>
+      svg: `<defs>${lg('rb', [[0, '#241552'], [1, '#4a2a82']])}${lg('rcone', [[0, '#fff', 0.55], [1, '#fff', 0]])}${rg('rstage', [[0, '#8a62d8', 1], [1, '#4a2a82', 1]])}${rg('rglow', [[0, '#ff9ccd', 0.55], [1, '#ff9ccd', 0]])}<filter id="rbl"><feGaussianBlur stdDeviation="7"/></filter></defs>
         <rect width="400" height="800" fill="url(#rb)"/>
-        ${[70, 200, 330].map((x) => `<path d="M${x} 20 L${x - 70} 600 L${x + 70} 600Z" fill="url(#rb1)" opacity=".22"/>`).join('')}
-        ${Array.from({ length: 12 }, (_, i) => `<circle cx="${20 + i * 33}" cy="26" r="6" fill="${i % 2 ? '#ff7aa8' : '#ffd35c'}"/><circle cx="${20 + i * 33}" cy="26" r="14" fill="${i % 2 ? '#ff7aa8' : '#ffd35c'}" opacity=".25"/>`).join('')}
+        <g filter="url(#rbl)">${[70, 200, 330].map((x) => `<path d="M${x - 8} 30 Q${x - 70} 300 ${x - 78} 600 L${x + 78} 600 Q${x + 70} 300 ${x + 8} 30Z" fill="url(#rcone)" opacity=".4"/>`).join('')}</g>
+        ${Array.from({ length: 12 }, (_, i) => `<circle cx="${20 + i * 33}" cy="26" r="6" fill="${i % 2 ? '#ff8ab4' : '#ffd96a'}"/><circle cx="${20 + i * 33}" cy="26" r="15" fill="${i % 2 ? '#ff8ab4' : '#ffd96a'}" opacity=".22"/>`).join('')}
         ${sparkles([[60, 130, 1.1], [340, 170, 1.2], [120, 300, 0.7], [300, 380, 0.9]], '#ffd1ea')}
-        <path d="M0 560 H400 V800 H0Z" fill="url(#rfl)"/><path d="M130 560 H270 L400 800 H0Z" fill="#fff" opacity=".12"/>
-        ${[0, 1, 2, 3, 4].map((i) => `<path d="M${200 - 70 - i * 54} ${560 + i * 50} H${200 + 70 + i * 54}" stroke="#ff7aa8" stroke-width="3" opacity=".7"/>`).join('')}
-        <path d="M0 558 H400" stroke="#ff7aa8" stroke-width="5"/><path d="M0 558 H400" stroke="#fff" stroke-width="1.5" opacity=".7"/>
-        <ellipse cx="200" cy="585" rx="120" ry="14" fill="#fff" opacity=".22"/>` },
+        <ellipse cx="200" cy="610" rx="260" ry="120" fill="url(#rglow)"/>
+        <ellipse cx="200" cy="590" rx="190" ry="40" fill="url(#rstage)"/><ellipse cx="200" cy="584" rx="190" ry="40" fill="#b690ff" opacity=".55"/><ellipse cx="200" cy="580" rx="150" ry="28" fill="#fff" opacity=".18"/>
+        <ellipse cx="200" cy="584" rx="190" ry="40" fill="none" stroke="#ff9ccd" stroke-width="4" opacity=".8"/>
+        <ellipse cx="200" cy="700" rx="230" ry="60" fill="#fff" opacity=".06"/>` },
   ];
   BF.SCENES = SCENES;
 })();

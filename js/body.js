@@ -56,14 +56,14 @@
   };
   BF.GEO = {
     girl: mk({
-      sw: 29, cw: 25, ww: 19, hw: 31, nk: 6.5, aw: 11, head: 'g',
-      prof: [[90, 7.5], [96, 20], [102, 28], [110, 29], [128, 25], [160, 19], [176, 26.5], [192, 31], [206, 28]],
-      legC: [[198, 15.5], [282, 13.5], [350, 11.5]], legW: [[198, 30], [282, 16.5], [350, 10]],
+      sw: 28, cw: 26, ww: 22, hw: 30, nk: 8, aw: 12.5, head: 'g',
+      prof: [[90, 9], [96, 20], [102, 27], [110, 28], [128, 26], [160, 22], [176, 27], [192, 30], [206, 28]],
+      legC: [[198, 15], [282, 14], [350, 12.5]], legW: [[198, 29], [282, 19], [350, 12.5]],
     }),
     boy: mk({
-      sw: 37, cw: 34, ww: 28, hw: 29.5, nk: 8.5, aw: 14, head: 'b',
-      prof: [[90, 9.5], [96, 28], [102, 36], [110, 37], [128, 34], [160, 28], [176, 29.5], [192, 29.5], [206, 27]],
-      legC: [[198, 15], [282, 14.5], [350, 12.5]], legW: [[198, 29], [282, 20], [350, 13]],
+      sw: 31, cw: 30, ww: 26, hw: 29.5, nk: 9, aw: 14, head: 'b',
+      prof: [[90, 10], [96, 24], [102, 30], [110, 31], [128, 30], [160, 26], [176, 28.5], [192, 29.5], [206, 27]],
+      legC: [[198, 15], [282, 14.5], [350, 13]], legW: [[198, 29], [282, 20], [350, 13.5]],
     }),
   };
 
@@ -112,7 +112,7 @@
     // nohy a chodidla
     for (const d of [-1, 1]) {
       o += `<path d="${BF.leg(G, d, 0, 198, 352)}" fill="${k}"/>`;
-      o += `<ellipse cx="${100 + d * G.lc(350)}" cy="361" rx="11.5" ry="8.5" fill="${k}"/>`;
+      o += `<ellipse cx="${100 + d * G.lc(350)}" cy="361" rx="12.5" ry="9" fill="${k}"/>`;
       o += `<path d="${BF.legLine(G, d, () => G.lw(300) / 2 - 3, 205, 345)}" stroke="${s2}" stroke-width="2" fill="none" opacity=".35" stroke-linecap="round"/>`;
     }
     // trup
@@ -129,7 +129,7 @@
       const [p0, p1, p2] = G.arm(d);
       o += `<path d="M${p0[0]} ${p0[1]} Q${p1[0]} ${p1[1]} ${p2[0]} ${p2[1]}" stroke="${k}" stroke-width="${G.aw}" fill="none" stroke-linecap="round"/>`;
       const h = G.hand(d);
-      o += `<ellipse cx="${h[0] - d * 1}" cy="${h[1]}" rx="${g === 'girl' ? 5.6 : 6.6}" ry="${g === 'girl' ? 7.4 : 8.2}" fill="${k}"/>`;
+      o += `<ellipse cx="${h[0] - d * 1}" cy="${h[1]}" rx="${g === 'girl' ? 6.6 : 7.2}" ry="${g === 'girl' ? 7 : 7.6}" fill="${k}"/>`;
     }
     // sportovní spodní set (kopíruje siluetu přesně)
     const top = '#e3e9f4', top2 = '#7fc7d6', bot = '#aab7d0', bot2 = '#7e8cab';
@@ -177,45 +177,29 @@
   /* ---------- hlava a obličej ---------- */
   BF.head = (g, skin, eye, hairColor) => {
     const k = skin, s2 = BF.mix(k, -0.1), s3 = BF.mix(k, -0.2);
-    const hp = g === 'girl'
-      ? [[100, 23], [116, 26], [125, 40], [126, 56], [121, 70], [111, 80], [100, 84], [89, 80], [79, 70], [74, 56], [75, 40], [84, 26]]
-      : [[100, 23], [117, 26], [126, 40], [127, 58], [123, 72], [112, 83], [100, 86], [88, 83], [77, 72], [73, 58], [74, 40], [83, 26]];
-    const brow = BF.mix(hairColor, -0.25);
-    let o = `<circle cx="74" cy="58" r="5.2" fill="${s2}"/><circle cx="126" cy="58" r="5.2" fill="${s2}"/>`;
-    o += `<circle cx="74" cy="58" r="2.6" fill="${s3}" opacity=".5"/><circle cx="126" cy="58" r="2.6" fill="${s3}" opacity=".5"/>`;
+    const rx = g === 'girl' ? 26.6 : 27.4, ry = 30.5, hp = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a);
+      hp.push([100 + rx * sn * (cs < 0 ? 1.03 : 1), 54.5 - ry * cs]);   // plnější tváře dole
+    }
+    const brow = BF.mix(hairColor, -0.2);
+    let o = `<circle cx="73.6" cy="60" r="5.4" fill="${s2}"/><circle cx="126.4" cy="60" r="5.4" fill="${s2}"/>`;
     o += `<path d="${curve(hp, true)}" fill="${k}"/>`;
-    o += `<path d="M118 36 Q128 60 118 76 Q110 84 100 85 Q122 72 118 36Z" fill="${s3}" opacity=".18"/>`;
+    o += `<path d="M118 38 Q126 58 118 74 Q111 83 100 84 Q120 70 118 38Z" fill="${s3}" opacity=".16"/>`;
     // tváře
-    o += `<ellipse cx="80" cy="70" rx="6.5" ry="3.8" fill="#ff8aa0" opacity="${g === 'girl' ? 0.42 : 0.28}"/><ellipse cx="120" cy="70" rx="6.5" ry="3.8" fill="#ff8aa0" opacity="${g === 'girl' ? 0.42 : 0.28}"/>`;
-    // oči
-    const rx = g === 'girl' ? 6.2 : 5.5, ry = g === 'girl' ? 7 : 6.2;
+    o += `<ellipse cx="80" cy="71" rx="6.4" ry="3.8" fill="#ff8aa0" opacity=".4"/><ellipse cx="120" cy="71" rx="6.4" ry="3.8" fill="#ff8aa0" opacity=".4"/>`;
+    // kulaté oči s velkými odlesky
     for (const d of [-1, 1]) {
-      const cx = 100 + d * 11;
-      o += `<g class="eye"><ellipse cx="${cx}" cy="58" rx="${rx}" ry="${ry}" fill="#fff"/>`;
-      o += `<ellipse cx="${cx}" cy="59" rx="${rx - 1.5}" ry="${ry - 0.9}" fill="${eye}"/>`;
-      o += `<ellipse cx="${cx}" cy="59.6" rx="${rx - 3}" ry="${ry - 2.4}" fill="${BF.mix(eye, -0.45)}"/>`;
-      o += `<circle cx="${cx - d * 0 - 1.6}" cy="55.8" r="1.9" fill="#fff"/><circle cx="${cx + 1.8}" cy="62" r=".9" fill="#fff" opacity=".9"/></g>`;
-      // horní víčko + řasy
-      const lid = g === 'girl' ? 2.4 : 1.8;
-      o += `<path d="M${cx - rx - 0.4} 57.4 Q${cx} ${58 - ry - 2.6} ${cx + rx + 0.4} 57.4" fill="none" stroke="#2a1a2a" stroke-width="${lid}" stroke-linecap="round"/>`;
-      if (g === 'girl') {
-        o += `<path d="M${cx + d * (rx + 0.2)} 57 l${d * 2.6} -2 M${cx + d * (rx - 1.4)} 54 l${d * 2.2} -2.8 M${cx + d * (rx - 3.4)} 52.2 l${d * 1.2} -3" stroke="#2a1a2a" stroke-width="1.1" stroke-linecap="round" fill="none"/>`;
-      }
-      // obočí
-      if (g === 'girl') o += `<path d="M${cx - 7} 47.4 Q${cx - d * 0.5} 43 ${cx + 7} 46" stroke="${brow}" stroke-width="1.7" stroke-linecap="round" fill="none" transform="${d > 0 ? `translate(${2 * cx} 0) scale(-1 1) translate(${-0} 0)` : ''}"/>`;
-      else o += `<path d="M${cx - 8} ${d < 0 ? 47.5 : 46} L${cx + 8} ${d < 0 ? 45.6 : 47.4}" stroke="${brow}" stroke-width="3.4" stroke-linecap="round" fill="none"/>`;
+      const cx = 100 + d * 11, cy = 59;
+      o += `<g class="eye"><ellipse cx="${cx}" cy="${cy}" rx="6.3" ry="6.9" fill="#2a2038"/>`;
+      o += `<ellipse cx="${cx}" cy="${cy + 1.6}" rx="4.7" ry="4.6" fill="${eye}" opacity=".85"/>`;
+      o += `<circle cx="${cx - 1.9}" cy="${cy - 2.3}" r="2.7" fill="#fff"/><circle cx="${cx + 2.1}" cy="${cy + 2.9}" r="1.2" fill="#fff" opacity=".9"/></g>`;
+      if (g === 'girl') o += `<path d="M${cx + d * 5.6} ${cy - 3} l${d * 2.4} -1.8" stroke="#2a2038" stroke-width="1.3" stroke-linecap="round" fill="none"/>`;
+      // obočí (jemné, krátké)
+      o += `<path d="M${cx - 4.6} ${g === 'girl' ? 49.4 : 49.6} Q${cx} ${g === 'girl' ? 46.6 : 47.6} ${cx + 4.6} ${g === 'girl' ? 49 : 49.2}" stroke="${brow}" stroke-width="${g === 'girl' ? 1.5 : 2.3}" stroke-linecap="round" fill="none"/>`;
     }
-    // nos
-    o += `<path d="M98.6 66.5 Q100 69.4 102.6 68" fill="none" stroke="${s3}" stroke-width="1.5" stroke-linecap="round"/>`;
-    // pusa
-    if (g === 'girl') {
-      o += `<path d="M92 75 Q96 71 100 73 Q104 71 108 75 Q100 79 92 75Z" fill="#e0536c"/>`;
-      o += `<path d="M92 75 Q100 84.5 108 75 Q100 79 92 75Z" fill="#f2788d"/>`;
-      o += `<path d="M96 79.2 Q100 81 104 79.2" fill="none" stroke="#fff" stroke-width="1" opacity=".6" stroke-linecap="round"/>`;
-    } else {
-      o += `<path d="M93 75 Q100 81.5 107 75" fill="none" stroke="#c4545f" stroke-width="2.4" stroke-linecap="round"/>`;
-      o += `<path d="M95.6 78.4 Q100 80.4 104.4 78.4" fill="#fff" stroke="none" opacity="0"/>`;
-    }
+    o += `<path d="M98.8 68 Q100 70 101.2 68" fill="none" stroke="${s3}" stroke-width="1.4" stroke-linecap="round"/>`;
+    o += `<path d="M${g === 'girl' ? 94.6 : 94} 74.6 Q100 79.4 ${g === 'girl' ? 105.4 : 106} 74.6" fill="none" stroke="#d65f74" stroke-width="2.1" stroke-linecap="round"/>`;
     return o;
   };
 
@@ -223,10 +207,10 @@
   BF.HAIR = {
     girl: [
       { id: 'long', name: 'Dlouhé',
-        back: (c) => `<path d="M72 56 Q66 16 100 15 Q134 16 128 56 Q142 100 139 150 Q138 200 130 220 Q100 230 70 220 Q62 200 61 150 Q58 100 72 56Z" fill="${c}"/><path d="M68 110 Q64 160 70 210 M132 110 Q136 160 130 210 M84 100 Q80 160 86 214 M116 100 Q120 160 114 214" stroke="${BF.mix(c, -0.25)}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".5"/>`,
-        front: (c) => `<path d="M72 58 Q66 20 100 17 Q134 20 128 58 Q125 44 114 38 Q104 49 86 44 Q76 48 72 58Z" fill="${c}"/><path d="M72 56 Q62 92 65 132 Q74 138 79 128 Q74 92 80 62Z M128 56 Q138 92 135 132 Q126 138 121 128 Q126 92 120 62Z" fill="${c}"/><path d="M80 34 Q96 22 118 30 M76 52 Q84 40 98 38 M68 90 Q66 112 69 126 M132 90 Q134 112 131 126" stroke="${BF.mix(c, 0.3)}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/>` },
+        back: (c) => `<path d="M72 56 Q66 16 100 15 Q134 16 128 56 Q140 82 139 100 Q137 118 124 124 Q100 130 76 124 Q63 118 61 100 Q60 82 72 56Z" fill="${c}"/><path d="M68 84 Q65 100 69 116 M132 84 Q135 100 131 116 M84 90 Q81 104 85 120 M116 90 Q119 104 115 120" stroke="${BF.mix(c, -0.25)}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".5"/>`,
+        front: (c) => `<path d="M72 58 Q66 20 100 17 Q134 20 128 58 Q125 44 114 38 Q104 49 86 44 Q76 48 72 58Z" fill="${c}"/><path d="M72 56 Q62 80 65 104 Q74 110 79 100 Q74 82 80 62Z M128 56 Q138 80 135 104 Q126 110 121 100 Q126 82 120 62Z" fill="${c}"/><path d="M80 34 Q96 22 118 30 M76 52 Q84 40 98 38 M67 76 Q65 90 68 100 M133 76 Q135 90 132 100" stroke="${BF.mix(c, 0.3)}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/>` },
       { id: 'pony', name: 'Culík',
-        back: (c) => `<path d="M112 26 Q154 14 156 64 Q158 108 142 138 Q144 104 134 78 Q126 48 112 26Z" fill="${c}"/><path d="M136 50 Q148 84 142 126 M126 40 Q142 70 136 106" stroke="${BF.mix(c, -0.25)}" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/><path d="M114 30 Q112 22 124 24 Q130 32 120 36Z" fill="${BF.mix(c, -0.12)}"/>`,
+        back: (c) => `<path d="M112 26 Q154 14 156 58 Q158 92 144 108 Q146 84 136 66 Q126 46 112 26Z" fill="${c}"/><path d="M138 46 Q150 74 144 100 M128 38 Q144 62 138 88" stroke="${BF.mix(c, -0.25)}" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/><path d="M114 30 Q112 22 124 24 Q130 32 120 36Z" fill="${BF.mix(c, -0.12)}"/>`,
         front: (c) => `<path d="M72 58 Q66 20 100 17 Q134 20 128 58 Q125 44 114 38 Q104 49 86 44 Q76 48 72 58Z" fill="${c}"/><path d="M80 34 Q96 22 118 30 M76 52 Q84 40 98 38" stroke="${BF.mix(c, 0.3)}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/><ellipse cx="119" cy="30" rx="7.5" ry="5" transform="rotate(-24 119 30)" fill="#ff6fa3"/><ellipse cx="117.6" cy="28.6" rx="3.5" ry="1.6" transform="rotate(-24 119 30)" fill="#fff" opacity=".45"/>` },
       { id: 'bob', name: 'Čtvereček',
         back: (c) => `<path d="M71 56 Q64 14 100 13 Q136 14 129 56 Q138 86 130 100 Q112 106 100 100 Q88 106 70 100 Q62 86 71 56Z" fill="${c}"/>`,
@@ -237,12 +221,12 @@
           let b = `<path d="M72 58 Q66 20 100 17 Q134 20 128 58 Q125 44 114 38 Q104 49 86 44 Q76 48 72 58Z" fill="${c}"/><path d="M80 34 Q96 22 118 30" stroke="${BF.mix(c, 0.3)}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/>`;
           for (const d of [-1, 1]) {
             for (let i = 0; i < 9; i++) {
-              const t = i / 8, x = 100 + d * (27 - 6 * t + 5 * Math.sin(t * 3)), y = 66 + t * 88;
+              const t = i / 8, x = 100 + d * (28 - 4 * t + 3 * Math.sin(t * 3)), y = 64 + t * 46;
               b += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="6.4" ry="5.2" fill="${i % 2 ? BF.mix(c, -0.14) : c}" transform="rotate(${d * (i % 2 ? 24 : -24)} ${r1(x)} ${r1(y)})"/>`;
             }
-            const ex = 100 + d * (21 + 2), ey = 158;
+            const ex = 100 + d * 26, ey = 114;
             b += `<path d="M${ex - 6} ${ey} L${ex + 6} ${ey + 3} L${ex + 6} ${ey - 5} L${ex - 6} ${ey - 2}Z" fill="#ff6fa3"/><circle cx="${ex}" cy="${ey}" r="2.6" fill="#ff3f86"/>`;
-            b += `<path d="M${ex - 3} ${ey + 3} Q${ex - 6} ${ey + 14} ${ex - 3} ${ey + 20}" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+            b += `<path d="M${ex - 3} ${ey + 3} Q${ex - 5} ${ey + 8} ${ex - 3} ${ey + 12}" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
           }
           return b;
         } },

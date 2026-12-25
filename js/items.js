@@ -171,10 +171,9 @@
         `<path d="M97.5 100 V${yH + 6} M102.5 100 V${yH + 6}" stroke="${dk}" stroke-width="1.6"/>` +
         [-1, 1].map((d) => `<rect x="${d < 0 ? 100 - 29 : 100 + 12}" y="${g ? 138 : 144}" width="17" height="15" rx="2.4" fill="${lt}" stroke="${dk}" stroke-width="1.3"/><path d="M${d < 0 ? 71 : 112} ${g ? 143 : 149} h17" stroke="${dk}" stroke-width="1.2"/><circle cx="${d < 0 ? 79.5 : 120.5}" cy="${g ? 148 : 154}" r="1.7" fill="#ffd35c"/>`).join('') +
         [118, 134, 150, 166].filter((y) => y < yH - 4).map((y) => `<circle cx="94" cy="${y}" r="2.3" fill="#ffd35c" stroke="#b98d28" stroke-width=".6"/>`).join('') +
-        stitchLine(`M${100 - G.sx(150) - 1} 124 Q${100 - G.sx(150) - 1} 150 ${100 - G.sx(yH - 3) - 1} ${yH - 3} M${100 + G.sx(150) + 1} 124 Q${100 + G.sx(150) + 1} 150 ${100 + G.sx(yH - 3) + 1} ${yH - 3}`, '#ffe08a', 1.2) +
+        stitchLine(`M${100 - G.sx(150) + 3} 124 Q${100 - G.sx(150) + 3} 150 ${100 - G.sx(yH - 3) + 3} ${yH - 4} M${100 + G.sx(150) - 3} 124 Q${100 + G.sx(150) - 3} 150 ${100 + G.sx(yH - 3) - 3} ${yH - 4}`, '#ffe08a', 1) +
         `<path d="${BF.band(G, yH - 6, yH, e)}" fill="${dk}" opacity=".35"/>`;
       return sleeves(G, c, 0.97, 5.6) + sleeveShade(G, 0.97, 5.6) + cuffs(G, dk, 0.9, 0.97, 6.2) +
-        stitchLine(BF.armSeg(G, -1, 0.1, 0.9), '#ffe08a', 1.1) + stitchLine(BF.armSeg(G, 1, 0.1, 0.9), '#ffe08a', 1.1) +
         `<clipPath id="jo-${u}">${open}</clipPath><g clip-path="url(#jo-${u})">${inner}</g>` +
         `<path d="M${100 - G.nk - 3} 91 L97.5 112 L${100 - 17} 118 L${100 - G.nk - 14} 98Z M${100 + G.nk + 3} 91 L102.5 112 L${100 + 17} 118 L${100 + G.nk + 14} 98Z" fill="${lt}" stroke="${dk}" stroke-width="1.4" stroke-linejoin="round"/>`;
     } });
@@ -430,7 +429,7 @@
   reg(['girl'], { key: 'bow', slot: 'hairacc', name: 'Mašle', pal: ['#ff6fa3', '#ffd35c', '#9ad7ff', '#c9a6ff', '#ffffff'],
     draw: (c) => {
       const dk = S(c, -0.2);
-      return `<g transform="translate(118 28) rotate(-20)"><path d="M0 0 L-18 -11 Q-22 0 -18 11Z M0 0 L18 -11 Q22 0 18 11Z" fill="${c}" stroke="${dk}" stroke-width="1.2" stroke-linejoin="round"/>` +
+      return `<g transform="translate(118 28) rotate(-20) scale(.8)"><path d="M0 0 L-18 -11 Q-22 0 -18 11Z M0 0 L18 -11 Q22 0 18 11Z" fill="${c}" stroke="${dk}" stroke-width="1.2" stroke-linejoin="round"/>` +
         `<path d="M-14 -7 L-5 -2 M-14 7 L-5 2 M14 -7 L5 -2 M14 7 L5 2" stroke="${dk}" stroke-width="1" opacity=".5"/><circle r="5" fill="${dk}"/><circle cx="-1.2" cy="-1.2" r="1.6" fill="#fff" opacity=".6"/></g>`;
     } });
 

@@ -35,15 +35,19 @@
     <main id="stage" class="stage">
       <!-- Postavička. Pevné pořadí vrstev odspodu nahoru:
            vlasy vzadu → 1 tělo → 2 boty → 3 spodek → 4 vršek/šaty → 5 hlava+vlasy → 6 doplňky -->
-      <svg id="doll" viewBox="0 -12 200 412" preserveAspectRatio="xMidYMid meet" aria-label="Postavička">
-        <ellipse cx="100" cy="379" rx="64" ry="8" fill="#4a2f7a" opacity=".16"/>
-        <g id="L-back"></g>
-        <g id="L-body"></g>
-        <g id="L-shoes"></g>
-        <g id="L-bottom"></g>
-        <g id="L-top"></g>
-        <g id="L-head"></g>
-        <g id="L-acc"></g>
+      <svg id="doll" viewBox="0 -52 200 356" preserveAspectRatio="xMidYMid meet" aria-label="Postavička">
+        <ellipse cx="100" cy="296" rx="62" ry="8" fill="#4a2f7a" opacity=".16"/>
+        <!-- chibi: hlava ×1.55 kolem brady, tělo svisle ×0.72 kolem krku (transformace nastavuje app.js) -->
+        <g id="G-hback"><g id="L-back"></g></g>
+        <g id="G-body">
+          <g id="L-body"></g>
+          <g id="L-shoes"></g>
+          <g id="L-bottom"></g>
+          <g id="L-top"></g>
+        </g>
+        <g id="G-head"><g id="L-head"></g></g>
+        <g id="G-abody"><g id="L-acc"></g></g>
+        <g id="G-ahead"><g id="L-acch"></g></g>
         <circle id="hint" r="70" cx="100" cy="200"/>
       </svg>
       <div id="fx" aria-hidden="true"></div>
