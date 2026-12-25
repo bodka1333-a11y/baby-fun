@@ -1,0 +1,577 @@
+/* ============================================================
+   items.js – šatník: každý kus je generátor SVG závislý na geometrii
+   postavy (BF.GEO), takže vždy sedí na ramena / pas / nohy / hlavu.
+   draw(c, G, uid) -> SVG řetězec v souřadnicích postavy (200x400).
+   ============================================================ */
+(() => {
+  'use strict';
+  const BF = window.BF, S = BF.mix, curve = BF.curve;
+  const f1 = (n) => Math.round(n * 10) / 10;
+
+  /* ---------- drobné tvary ---------- */
+  const HEART = 'M0 6 C-10 -2 -6 -9 0 -4 C6 -9 10 -2 0 6Z';
+  const STAR = 'M0 -8 L2.4 -2.6 8 -2.2 3.8 1.6 5 7 0 4.2 -5 7 -3.8 1.6 -8 -2.2 -2.4 -2.6Z';
+  const heart = (x, y, s, fill, rot = 0) => `<path transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" d="${HEART}" fill="${fill}"/>`;
+  const star = (x, y, s, fill) => `<path transform="translate(${x} ${y}) scale(${s})" d="${STAR}" fill="${fill}"/>`;
+  const clip = (id, d, inner) => `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${inner}</g>`;
+  const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const acc = (c) => (lum(c) > 0.62 ? '#4a3a6a' : '#ffffff');
+
+  /* ---------- sdílené stavební kameny ---------- */
+  // tělo vršku s rukávy zvlášť: o = {yN, yHem, e, flare, v, nw}
+  function topBody(G, o) {
+    const e = o.e || 0, nk = G.nk, yH = o.yHem, yN = o.yN, fl = o.flare || 0, nb = nk + (o.nw || 4);
+    const sd = (y) => G.sx(y) + e + fl * Math.max(0, (y - 150) / (yH - 150));
+    const ys = []; for (let y = 110; y < yH; y += 10) ys.push(y); ys.push(yH);
+    const Lp = ys.map((y) => [100 - sd(y), y]), Rp = ys.map((y) => [100 + sd(y), y]);
+    let d = `M${100 - nb} 91 L${100 - G.sw + 2} 101 ` + curve(Lp, false, 'L');
+    d += ` Q100 ${yH + (o.hemCurve == null ? 3 : o.hemCurve)} ${f1(Rp[Rp.length - 1][0])} ${yH} ` + curve(Rp.slice().reverse(), false, 'L');
+    d += ` L${100 + G.sw - 2} 101 L${100 + nb} 91`;
+    d += o.v ? ` L100 ${yN}L${100 - nb} 91Z` : ` Q${100 + nb} ${yN} 100 ${yN} Q${100 - nb} ${yN} ${100 - nb} 91Z`;
+    return d;
+  }
+  const neckline = (G, yN, nw, color, w, v) => {
+    const nb = G.nk + nw;
+    return v
+      ? `<path d="M${100 - nb} 91 L100 ${yN} L${100 + nb} 91" stroke="${color}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+      : `<path d="M${100 - nb} 91 Q${100 - nb} ${yN} 100 ${yN} Q${100 + nb} ${yN} ${100 + nb} 91" stroke="${color}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  };
+  const sleeves = (G, c, f, e = 4) => [-1, 1].map((d) => {
+    const p = BF.armPt(G, d, 0);
+    return `<path d="${BF.armSeg(G, d, 0, f)}" stroke="${c}" stroke-width="${G.aw + e}" fill="none"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${(G.aw + e) / 2}" fill="${c}"/>`;
+  }).join('');
+  const cuffs = (G, c, t0, t1, e) => [-1, 1].map((d) => `<path d="${BF.armSeg(G, d, t0, t1)}" stroke="${c}" stroke-width="${G.aw + e}" fill="none"/>`).join('');
+  const sleeveShade = (G, f, e) => [-1, 1].map((d) => (d > 0 ? `<path d="${BF.armSeg(G, d, 0.05, f)}" stroke="#000" stroke-width="${(G.aw + e) * 0.4}" opacity=".09" fill="none"/>` : '')).join('');
+  const shade = (G, y0, y1, e, op = 0.085) => {
+    const ys = []; for (let y = y0; y < y1; y += 10) ys.push(y); ys.push(y1);
+    const out = ys.map((y) => [100 + G.sx(y) + e, y]), inn = ys.map((y) => [100 + (G.sx(y) + e) * 0.42, y]).reverse();
+    return `<path d="${curve(out, false, 'M')} ${curve(inn, false, 'L')}Z" fill="#000" opacity="${op}"/>`;
+  };
+  const stitchLine = (d, col = '#fff', w = 1.2) => `<path d="${d}" stroke="${col}" stroke-width="${w}" stroke-dasharray="3 2.4" fill="none" opacity=".75"/>`;
+
+  // sukně / spodek šatů: yW pas, yH lem, hemW polovina šířky lemu
+  function skirtShape(G, o) {
+    const wl = G.sx(o.yW) + (o.e == null ? 1.6 : o.e), hip = G.sx(192) + (o.hipE == null ? 3 : o.hipE);
+    const mid = hip + (o.hemW - hip) * 0.45;
+    const Lp = [[100 - wl, o.yW], [100 - (G.sx(176) + 2.4), 176], [100 - hip, 192], [100 - mid, (192 + o.yH) / 2 + 2], [100 - o.hemW, o.yH]];
+    const Rp = Lp.map(([x, y]) => [200 - x, y]).reverse();
+    const w = o.wave == null ? 3 : o.wave;
+    const hem = [[100 - o.hemW, o.yH], [100 - o.hemW * 0.5, o.yH + w], [100, o.yH], [100 + o.hemW * 0.5, o.yH + w], [100 + o.hemW, o.yH]];
+    return curve(Lp, false, 'M') + ' ' + curve(hem, false, 'L') + ' ' + curve(Rp, false, 'L') + 'Z';
+  }
+  const pleats = (G, o, n, op = 0.11) => {
+    const wl = G.sx(o.yW) + (o.e == null ? 1.6 : o.e);
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 1) / n;
+      const xt = (t) => 100 - wl + 2 * wl * t, xb = (t) => 100 - o.hemW + 2 * o.hemW * t;
+      s += `<path d="M${f1(xt(a))} ${o.yW + 6} L${f1(xt(b))} ${o.yW + 6} L${f1(xb(b))} ${o.yH} L${f1(xb(a))} ${o.yH}Z" fill="${i % 2 ? '#000' : '#fff'}" opacity="${op}"/>`;
+    }
+    return s;
+  };
+
+  /* ---------- registr položek ---------- */
+  const ITEMS = [];
+  const reg = (genders, def) => {
+    for (const g of genders) {
+      const pal = Array.isArray(def.pal) ? def.pal : def.pal[g];
+      const name = typeof def.name === 'object' ? def.name[g] : def.name;
+      ITEMS.push(Object.assign({}, def, { id: `${g[0]}-${def.key}`, gender: g, pal, name }));
+    }
+  };
+
+  /* ======================= VRŠKY ======================= */
+  reg(['girl'], { key: 'crop', slot: 'top', name: 'Crop top', pal: ['#ff8fb8', '#ffd35c', '#8fd3ff', '#c9a6ff', '#ffffff'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.2), ac = acc(c);
+      const d = topBody(G, { yN: 112, yHem: 150, e: 1.4, nw: 5 });
+      return sleeves(G, c, 0.2, 3.5) + `<path d="${d}" fill="${c}"/>` + shade(G, 112, 150, 1.4) +
+        `<path d="${BF.band(G, 144, 150, 1.4)}" fill="${dk}"/>` + neckline(G, 112, 5, dk, 2.6) +
+        `<path d="M100 114 L100 144 M93 118 Q97 130 94 142 M107 118 Q103 130 106 142" stroke="${dk}" stroke-width="1.2" fill="none" opacity=".45"/>` +
+        heart(100, 128, 0.85, ac, 0) + stitchLine(`M${100 - G.sx(146)} 141 L${100 + G.sx(146)} 141`, ac, 1);
+    } });
+
+  reg(['girl', 'boy'], { key: 'tee', slot: 'top', name: { girl: 'Tričko', boy: 'Tričko s potiskem' },
+    pal: { girl: ['#ffffff', '#ff8fb8', '#7fd6c9', '#ffd35c', '#a9a3ff'], boy: ['#3fa0e0', '#ff7a5c', '#34495e', '#f4f4f4', '#6bcf7f'] },
+    draw: (c, G, u) => {
+      const g = G.head === 'g', dk = S(c, -0.18), ac = acc(c);
+      const yH = g ? 188 : 192, e = g ? 1.6 : 2.4;
+      const d = topBody(G, { yN: 104, yHem: yH, e, nw: 4 });
+      const pr = g
+        ? heart(100, 150, 2.4, '#ff6fa3') + heart(100, 150, 1.6, '#ff9cc2') + star(113, 136, 0.7, '#ffd35c') + star(86, 160, 0.55, '#ffd35c')
+        : `<circle cx="100" cy="150" r="17" fill="#ffd35c"/><path d="M82 156 Q91 148 100 156 Q109 164 118 156 L118 164 Q109 172 100 164 Q91 156 82 164Z" fill="#2f86d0"/><path d="M82 163 Q91 155 100 163 Q109 171 118 163" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>`;
+      return sleeves(G, c, 0.36, 5) + `<path d="${d}" fill="${c}"/>` + sleeveShade(G, 0.36, 5) + shade(G, 112, yH, e) +
+        cuffs(G, dk, 0.31, 0.36, 5.4) + neckline(G, 104, 4, dk, 3) + `<path d="${BF.band(G, yH - 3, yH, e)}" fill="${dk}" opacity=".5"/>` +
+        pr + stitchLine(`M${100 - G.sx(yH - 6) - e + 2} ${yH - 6} Q100 ${yH - 2} ${100 + G.sx(yH - 6) + e - 2} ${yH - 6}`, ac, 1) +
+        `<path d="M${100 - G.sx(128) - 2} 128 Q${100 - G.sx(160)} 160 ${100 - G.sx(188)} ${yH - 4}" stroke="#000" stroke-width="1.4" opacity=".08" fill="none"/>`;
+    } });
+
+  reg(['girl', 'boy'], { key: 'hoodie', slot: 'top', name: 'Mikina s kapucí',
+    pal: { girl: ['#c9a6ff', '#ff8fb8', '#7fd6c9', '#ffd35c', '#9ab8ff'], boy: ['#5a6ee0', '#2f3a52', '#e0584f', '#7bc47f', '#9aa4b8'] },
+    draw: (c, G, u) => {
+      const dk = S(c, -0.2), ac = '#fff', g = G.head === 'g';
+      const body = topBody(G, { yN: 108, yHem: 192, e: 3.2, flare: 1.4, nw: 6 });
+      const hood = `<path d="M${100 - G.nk - 17} 102 Q${100 - G.nk - 21} 74 100 74 Q${100 + G.nk + 21} 74 ${100 + G.nk + 17} 102 Q100 128 ${100 - G.nk - 17} 102Z" fill="${dk}"/>`;
+      return hood + sleeves(G, c, 0.97, 6) + sleeveShade(G, 0.97, 6) + cuffs(G, dk, 0.88, 0.97, 6.6) +
+        `<path d="${body}" fill="${c}"/>` + shade(G, 112, 192, 3.2) + `<path d="${BF.band(G, 185, 193, 3.6)}" fill="${dk}"/>` +
+        neckline(G, 108, 6, dk, 5.5) +
+        `<path d="M${100 - 4.5} 110 Q${100 - 7} 124 ${100 - 6} 140 M${100 + 4.5} 110 Q${100 + 7} 124 ${100 + 6} 140" stroke="${ac}" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="${100 - 6}" cy="142" r="2.4" fill="${ac}"/><circle cx="${100 + 6}" cy="142" r="2.4" fill="${ac}"/>` +
+        `<path d="M${100 - 23} 156 L${100 + 23} 156 L${100 + 27} 180 Q100 188 ${100 - 27} 180Z" fill="${S(c, -0.07)}"/>` +
+        `<path d="M${100 - 23} 156 L${100 - 14} 176 M${100 + 23} 156 L${100 + 14} 176" stroke="${dk}" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+        stitchLine(`M${100 - 27} 180 Q100 188 ${100 + 27} 180`, ac, 1.1) +
+        (g ? star(100, 130, 0.9, '#fff') : '');
+    } });
+
+  reg(['girl'], { key: 'sweater', slot: 'top', name: 'Svetr', pal: ['#ffb7c9', '#f5ecd9', '#9ad7d0', '#b9a7f0', '#ff8f7a'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.17), lt = S(c, 0.4), e = 2.8;
+      const body = topBody(G, { yN: 106, yHem: 186, e, flare: 1, nw: 5 });
+      let cab = '';
+      for (let i = -3; i <= 3; i++) cab += `<path d="M${100 + i * 8} 116 q4 5 0 10 t0 10 t0 10 t0 10 t0 10 t0 10 t0 10" stroke="${dk}" stroke-width="1.7" fill="none" opacity=".5"/>`;
+      return sleeves(G, c, 0.96, 4.6) + cuffs(G, dk, 0.86, 0.96, 5.2) + `<path d="${body}" fill="${c}"/>` +
+        clip(`sw-${u}`, body, cab + `<path d="M58 134 H142 V144 H58Z" fill="${lt}"/>` + Array.from({ length: 9 }, (_, i) => star(58 + i * 11, 139, 0.45, S(c, -0.25))).join('')) +
+        shade(G, 112, 186, e) + `<path d="${BF.band(G, 178, 186, e + 0.4)}" fill="${dk}"/>` +
+        `<path d="${BF.band(G, 180, 181.5, e + 0.4)}" fill="#fff" opacity=".25"/>` + neckline(G, 106, 5, dk, 5);
+    } });
+
+  reg(['boy'], { key: 'plaid', slot: 'top', name: 'Kostkovaná košile', pal: ['#d9534f', '#3d7bd6', '#4fa86b', '#e0a53a', '#7d66c9'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.25), e = 2.4;
+      const body = topBody(G, { yN: 114, yHem: 192, e, flare: 0.8, v: true, nw: 5 });
+      let pl = '';
+      for (let x = 58; x <= 142; x += 11) pl += `<path d="M${x} 92 V200" stroke="${dk}" stroke-width="4" opacity=".4"/>`;
+      for (let y = 96; y <= 200; y += 11) pl += `<path d="M58 ${y} H142" stroke="${S(c, 0.5)}" stroke-width="3" opacity=".5"/>`;
+      const sl = [-1, 1].map((d) => `<path d="${BF.armSeg(G, d, 0, 0.97)}" stroke="${dk}" stroke-width="${G.aw + 4.5}" fill="none" stroke-dasharray="3 8" opacity=".38"/>`).join('');
+      return sleeves(G, c, 0.97, 4.5) + sl + cuffs(G, dk, 0.9, 0.97, 5.2) + `<path d="${body}" fill="${c}"/>` + clip(`pl-${u}`, body, pl) +
+        shade(G, 112, 192, e) +
+        `<path d="M${100 - G.nk - 3} 91 L100 120 L${100 - 14} 108 L${100 - G.nk - 12} 96Z M${100 + G.nk + 3} 91 L100 120 L${100 + 14} 108 L${100 + G.nk + 12} 96Z" fill="${S(c, 0.12)}" stroke="${dk}" stroke-width="1.2" stroke-linejoin="round"/>` +
+        `<path d="M100 120 V192" stroke="${dk}" stroke-width="1.2"/>` + [128, 146, 164, 182].map((y) => `<circle cx="100" cy="${y}" r="1.8" fill="#fff" stroke="${dk}" stroke-width=".6"/>`).join('') +
+        `<rect x="${100 - 24}" y="132" width="15" height="13" rx="2" fill="${c}" stroke="${dk}" stroke-width="1"/><path d="M${100 - 24} 136 H${100 - 9}" stroke="${dk}" stroke-width="1"/>`;
+    } });
+
+  reg(['boy'], { key: 'jersey', slot: 'top', name: 'Sportovní dres', pal: ['#e8494f', '#2f86d0', '#ffd35c', '#2fb67a', '#222b44'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.22), e = 2.2, white = '#fff';
+      const body = topBody(G, { yN: 112, yHem: 196, e, flare: 0.8, v: true, nw: 5 });
+      return sleeves(G, c, 0.38, 5) + `<path d="${BF.armSeg(G, -1, 0.26, 0.38)}" stroke="${white}" stroke-width="${G.aw + 5.4}" fill="none"/><path d="${BF.armSeg(G, 1, 0.26, 0.38)}" stroke="${white}" stroke-width="${G.aw + 5.4}" fill="none"/>` +
+        `<path d="${body}" fill="${c}"/>` + shade(G, 112, 196, e) +
+        `<path d="M${100 - G.sx(120) - e - 0.5} 118 L${100 - G.sx(188) - e - 0.5} 192 M${100 + G.sx(120) + e + 0.5} 118 L${100 + G.sx(188) + e + 0.5} 192" stroke="${white}" stroke-width="3.2" fill="none"/>` +
+        `<path d="M${100 - G.nk - 4} 91 L100 112 L${100 + G.nk + 4} 91" stroke="${white}" stroke-width="3.4" fill="none" stroke-linejoin="round"/>` +
+        `<path d="M86 140 H114 L102 188" stroke="${white}" stroke-width="5.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>` +
+        `<path d="${BF.band(G, 192, 196, e)}" fill="${white}" opacity=".9"/>`;
+    } });
+
+  reg(['girl', 'boy'], { key: 'jacket', slot: 'outer', name: 'Džínová bunda',
+    pal: { girl: ['#6aa0e0', '#f3e9d9', '#222a3c', '#ff9cc2', '#8fc7a8'], boy: ['#4f86c6', '#2c3a52', '#9aa4b8', '#6b8f5a', '#c98a4b'] },
+    draw: (c, G, u) => {
+      const g = G.head === 'g', dk = S(c, -0.24), lt = S(c, 0.22), e = 3, yH = g ? 176 : 192;
+      const body = topBody(G, { yN: 112, yHem: yH, e, flare: 0.6, v: true, nw: 5 });
+      const open = `<rect x="0" y="0" width="97.5" height="400"/><rect x="102.5" y="0" width="100" height="400"/>`;
+      const inner = `<path d="${body}" fill="${c}"/>` + shade(G, 112, yH, e, 0.1) +
+        `<path d="M97.5 100 V${yH + 6} M102.5 100 V${yH + 6}" stroke="${dk}" stroke-width="1.6"/>` +
+        [-1, 1].map((d) => `<rect x="${d < 0 ? 100 - 29 : 100 + 12}" y="${g ? 138 : 144}" width="17" height="15" rx="2.4" fill="${lt}" stroke="${dk}" stroke-width="1.3"/><path d="M${d < 0 ? 71 : 112} ${g ? 143 : 149} h17" stroke="${dk}" stroke-width="1.2"/><circle cx="${d < 0 ? 79.5 : 120.5}" cy="${g ? 148 : 154}" r="1.7" fill="#ffd35c"/>`).join('') +
+        [118, 134, 150, 166].filter((y) => y < yH - 4).map((y) => `<circle cx="94" cy="${y}" r="2.3" fill="#ffd35c" stroke="#b98d28" stroke-width=".6"/>`).join('') +
+        stitchLine(`M${100 - G.sx(150) - 1} 124 Q${100 - G.sx(150) - 1} 150 ${100 - G.sx(yH - 3) - 1} ${yH - 3} M${100 + G.sx(150) + 1} 124 Q${100 + G.sx(150) + 1} 150 ${100 + G.sx(yH - 3) + 1} ${yH - 3}`, '#ffe08a', 1.2) +
+        `<path d="${BF.band(G, yH - 6, yH, e)}" fill="${dk}" opacity=".35"/>`;
+      return sleeves(G, c, 0.97, 5.6) + sleeveShade(G, 0.97, 5.6) + cuffs(G, dk, 0.9, 0.97, 6.2) +
+        stitchLine(BF.armSeg(G, -1, 0.1, 0.9), '#ffe08a', 1.1) + stitchLine(BF.armSeg(G, 1, 0.1, 0.9), '#ffe08a', 1.1) +
+        `<clipPath id="jo-${u}">${open}</clipPath><g clip-path="url(#jo-${u})">${inner}</g>` +
+        `<path d="M${100 - G.nk - 3} 91 L97.5 112 L${100 - 17} 118 L${100 - G.nk - 14} 98Z M${100 + G.nk + 3} 91 L102.5 112 L${100 + 17} 118 L${100 + G.nk + 14} 98Z" fill="${lt}" stroke="${dk}" stroke-width="1.4" stroke-linejoin="round"/>`;
+    } });
+
+  /* ======================= SPODKY ======================= */
+  const waistband = (G, y0, y1, e, col) => `<path d="${BF.band(G, y0, y1, e)}" fill="${col}"/>`;
+  const legsFill = (G, e, y0, y1, c) => [-1, 1].map((d) => `<path d="${BF.leg(G, d, e, y0, y1)}" fill="${c}"/>`).join('');
+  const legShade = (G, e, y0, y1) => `<path d="${BF.leg(G, 1, e, y0, y1)}" fill="#000" opacity=".08"/>`;
+
+  reg(['girl'], { key: 'skirt', slot: 'bottom', name: 'Skládaná sukně', pal: ['#3a4a96', '#ff8fb8', '#2f2f3c', '#7fd6c9', '#ffd35c'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.22), o = { yW: 158, yH: 246, hemW: 44, e: 1.4, hipE: 3.2, wave: 2.5 };
+      const d = skirtShape(G, o);
+      let plaid = '';
+      for (const y of [186, 206, 226]) plaid += `<path d="M54 ${y} H146" stroke="${S(c, 0.5)}" stroke-width="2.6" opacity=".7"/>`;
+      return `<path d="${d}" fill="${c}"/>` + clip(`sk-${u}`, d, plaid + pleats(G, o, 10, 0.12)) +
+        `<path d="${BF.band(G, 158, 166, 1.8)}" fill="${dk}"/><circle cx="100" cy="162" r="2.2" fill="#ffd35c"/>` +
+        `<path d="M${100 - 44} 246 Q${100 - 22} 250 100 247 Q${100 + 22} 250 ${100 + 44} 246" stroke="#fff" stroke-width="1.4" fill="none" opacity=".5"/>`;
+    } });
+
+  reg(['girl', 'boy'], { key: 'jeans', slot: 'bottom', name: 'Džíny',
+    pal: { girl: ['#5b8fd0', '#2f3a55', '#f1f1f4', '#ff9cc2', '#9fc3ea'], boy: ['#4b78b8', '#262e44', '#8b95a8', '#6b8f5a', '#c4cde0'] },
+    draw: (c, G, u) => {
+      const g = G.head === 'g', dk = S(c, -0.25), lt = S(c, 0.25), e = g ? 1.6 : 3.4, y1 = 342;
+      let s = legsFill(G, e, 198, y1, c) + `<path d="${BF.hips(G, 158, 207, e + 0.6)}" fill="${c}"/>` + legShade(G, e, 198, y1);
+      for (const d of [-1, 1]) {
+        s += `<path d="${BF.legLine(G, d, () => 0, 205, 340)}" stroke="${dk}" stroke-width="1" opacity=".18" fill="none"/>`;
+        s += `<ellipse cx="${100 + d * G.lc(280)}" cy="282" rx="${G.lw(282) / 2 - 2}" ry="9" fill="${lt}" opacity=".35"/>`;
+        s += `<path d="${BF.band(G, 332, 342, 0)}" fill="none"/>`;
+        s += `<path d="M${100 + d * G.lc(334) - G.lw(334) / 2 - e} 334 H${100 + d * G.lc(334) + G.lw(334) / 2 + e}" stroke="${dk}" stroke-width="1.6" opacity=".6"/>`;
+        s += stitchLine(`M${100 + d * G.lc(338) - G.lw(338) / 2 - e + 1} 338 H${100 + d * G.lc(338) + G.lw(338) / 2 + e - 1}`, '#f7d27a', 1.1);
+        // kapsy
+        const px = 100 + d * (G.sx(172) - 9);
+        s += stitchLine(`M${f1(100 + d * (G.sx(166) - 1))} 166 Q${f1(px - d * 4)} 176 ${f1(100 + d * 5)} 194`, '#f7d27a', 1.2);
+      }
+      s += waistband(G, 158, 167, e + 0.8, dk);
+      s += [-24, -9, 9, 24].map((x) => `<rect x="${100 + x * (G.sx(162) / 28) - 1.2}" y="158" width="2.4" height="9" fill="${c}"/>`).join('');
+      s += `<circle cx="100" cy="162.5" r="2.8" fill="#ffd35c" stroke="#b98d28" stroke-width=".6"/>`;
+      s += stitchLine('M100 167 V196', '#f7d27a', 1.2);
+      return s;
+    } });
+
+  reg(['girl'], { key: 'leggings', slot: 'bottom', name: 'Legíny', pal: ['#2b2b3a', '#7a5cf0', '#ff6fa3', '#2f8f7a', '#c9c9d6'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.25), lt = S(c, 0.4);
+      let s = legsFill(G, 0.8, 198, 348, c) + `<path d="${BF.hips(G, 158, 207, 1)}" fill="${c}"/>`;
+      for (const d of [-1, 1]) {
+        s += `<path d="${BF.legLine(G, d, (y) => -G.lw(y) / 2 + 3.5, 210, 340)}" stroke="${lt}" stroke-width="2.2" fill="none" opacity=".35" stroke-linecap="round"/>`;
+        s += `<path d="${BF.legLine(G, d, (y) => G.lw(y) / 2 + 0.4, 214, 346)}" stroke="#fff" stroke-width="2.2" fill="none" opacity=".75"/>`;
+      }
+      return s + legShade(G, 0.8, 198, 348) + waistband(G, 158, 168, 1.2, dk) + `<path d="${BF.band(G, 163, 164.4, 1.2)}" fill="#fff" opacity=".5"/>`;
+    } });
+
+  reg(['girl', 'boy'], { key: 'shorts', slot: 'bottom', name: 'Šortky',
+    pal: { girl: ['#6aa0e0', '#ff9cc2', '#f3e9d9', '#7fd6c9', '#2f3a55'], boy: ['#e0584f', '#3d7bd6', '#4fa86b', '#2f3a52', '#e0a53a'] },
+    draw: (c, G, u) => {
+      const g = G.head === 'g', dk = S(c, -0.22), ac = acc(c), e = g ? 1.8 : 4.4, y1 = g ? 232 : 262;
+      let s = legsFill(G, e, 198, y1, c) + `<path d="${BF.hips(G, 158, 207, e - 0.6)}" fill="${c}"/>` + legShade(G, e, 198, y1);
+      s += waistband(G, 158, 167, e - 0.2, dk) + `<circle cx="100" cy="162.5" r="2.4" fill="#ffd35c"/>`;
+      for (const d of [-1, 1]) {
+        s += `<path d="M${100 + d * (G.lc(y1) + G.lw(y1) / 2 + e)} ${y1} H${100 + d * (G.lc(y1) - G.lw(y1) / 2 - e * 0.4)}" stroke="${dk}" stroke-width="2.4"/>`;
+        s += stitchLine(`M${100 + d * (G.lc(y1 - 5) + G.lw(y1 - 5) / 2 + e - 1)} ${y1 - 5} H${100 + d * (G.lc(y1 - 5) - G.lw(y1 - 5) / 2 - e * 0.4)}`, ac, 1);
+        s += stitchLine(`M${f1(100 + d * (G.sx(166) - 1))} 168 Q${f1(100 + d * (G.sx(176) - 13))} 176 ${f1(100 + d * 5)} 192`, ac, 1.1);
+      }
+      if (!g) s += `<path d="M95 166 Q100 174 105 166 M96 170 L95 182 M104 170 L105 182" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      return s + stitchLine('M100 168 V196', ac, 1);
+    } });
+
+  reg(['boy'], { key: 'cargo', slot: 'bottom', name: 'Cargo kalhoty', pal: ['#7d8b5a', '#8a6f4a', '#4a5568', '#b9a98a', '#3a3f55'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.25), lt = S(c, 0.18), e = 5, y1 = 336;
+      let s = legsFill(G, e, 198, y1, c) + `<path d="${BF.hips(G, 158, 207, e - 1.4)}" fill="${c}"/>` + legShade(G, e, 198, y1);
+      s += waistband(G, 158, 167, e - 1, dk) + `<path d="M96 162 Q100 169 104 162 M97 166 L96 178 M103 166 L104 178" stroke="#e9ecd8" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+      for (const d of [-1, 1]) {
+        const cx = 100 + d * (G.lc(250) + G.lw(250) / 2 - 2);
+        s += `<rect x="${f1(cx - 10 - (d > 0 ? 8 : -8) * 0)}" y="236" width="17" height="25" rx="2.6" transform="translate(${d > 0 ? -7 : -3} 0)" fill="${lt}" stroke="${dk}" stroke-width="1.4"/>`;
+        s += `<path d="M${f1(cx - 10 + (d > 0 ? -7 : -3))} 244 h17" stroke="${dk}" stroke-width="1.3"/><circle cx="${f1(cx - 1.5 + (d > 0 ? -7 : -3))}" cy="249" r="1.9" fill="${dk}"/>`;
+        s += `<path d="${BF.band(G, 326, 336, 0)}" fill="none"/><path d="M${100 + d * (G.lc(326) + G.lw(326) / 2 + e)} 326 H${100 + d * (G.lc(326) - G.lw(326) / 2 - e * 0.4)} V336 H${100 + d * (G.lc(336) + G.lw(336) / 2 + e)}Z" fill="${dk}"/>`;
+        s += `<path d="${BF.legLine(G, d, () => 0, 205, 325)}" stroke="${dk}" stroke-width="1" opacity=".2" fill="none"/>`;
+      }
+      return s;
+    } });
+
+  reg(['boy'], { key: 'sweats', slot: 'bottom', name: 'Tepláky', pal: ['#8a93a8', '#2f3a52', '#e0584f', '#4a6fd0', '#4fa86b'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.22), e = 3.6, y1 = 344;
+      let s = legsFill(G, e, 198, y1, c) + `<path d="${BF.hips(G, 158, 207, e - 1)}" fill="${c}"/>` + legShade(G, e, 198, y1);
+      s += waistband(G, 158, 168, e - 0.6, dk) + `<path d="M96 164 Q100 172 104 164 M97 168 L96 182 M103 168 L104 182" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+      for (const d of [-1, 1]) {
+        s += `<path d="${BF.legLine(G, d, (y) => G.lw(y) / 2 + e - 2, 190, 326)}" stroke="#fff" stroke-width="3" fill="none" opacity=".85"/>`;
+        s += `<path d="M${100 + d * (G.lc(324) + G.lw(324) / 2 + e - 1)} 324 H${100 + d * (G.lc(324) - G.lw(324) / 2)} V344 H${100 + d * (G.lc(344) + G.lw(344) / 2 + 1)}Z" fill="${dk}"/>`;
+        s += `<path d="M${100 + d * (G.lc(330) - 6)} 326 V342 M${100 + d * (G.lc(330) + 2)} 326 V342" stroke="#000" stroke-width="1" opacity=".18"/>`;
+      }
+      return s;
+    } });
+
+  /* ======================= ŠATY ======================= */
+  reg(['girl'], { key: 'sun', slot: 'dress', name: 'Letní šaty', pal: ['#ff8fb8', '#ffd35c', '#8fd3ff', '#9fe0b8', '#c9a6ff'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.2), lt = S(c, 0.45), o = { yW: 160, yH: 262, hemW: 46, e: 1.6, hipE: 3, wave: 3.5 };
+      const bod = BF.bodice(G, { yN: 116, yHem: 162, e: 1.6, strapW: -3 });
+      const sk = skirtShape(G, o);
+      let fl = '';
+      [[78, 180], [112, 190], [94, 208], [126, 220], [72, 228], [104, 236], [62, 248], [118, 250], [88, 254], [134, 242]].forEach(([x, y]) => {
+        fl += `<g transform="translate(${x} ${y})"><circle r="2.2" cy="-3.6" fill="${lt}"/><circle r="2.2" cy="3.6" fill="${lt}"/><circle r="2.2" cx="-3.6" fill="${lt}"/><circle r="2.2" cx="3.6" fill="${lt}"/><circle r="1.6" fill="#ffd35c"/></g>`;
+      });
+      return `<path d="${sk}" fill="${c}"/>` + clip(`sn-${u}`, sk, fl + pleats(G, o, 8, 0.08)) + `<path d="${bod}" fill="${c}"/>` + shade(G, 120, 160, 1.6) +
+        `<path d="${BF.band(G, 156, 165, 2)}" fill="${dk}"/>` +
+        `<path d="M${100 - 6} 117 Q100 122 ${100 + 6} 117" stroke="${dk}" stroke-width="1.6" fill="none"/>` +
+        `<path d="M${100 - G.nk - 9} 100 L${100 - G.nk - 5} 114 M${100 + G.nk + 9} 100 L${100 + G.nk + 5} 114" stroke="${dk}" stroke-width="1.4" fill="none"/>` +
+        `<path d="M${100 - 22} 164 q-6 -8 -12 -2 q4 8 12 2 M${100 - 22} 164 q-2 10 -7 13" stroke="${dk}" stroke-width="2.4" fill="${dk}" stroke-linecap="round"/>` +
+        `<path d="M${100 - 46} 262 Q${100 - 23} 266 100 262.5 Q${100 + 23} 266 ${100 + 46} 262" stroke="#fff" stroke-width="2.2" fill="none" opacity=".7"/>`;
+    } });
+
+  reg(['girl'], { key: 'gown', slot: 'dress', name: 'Společenské šaty', pal: ['#b58cff', '#ff6fa3', '#4fc3d6', '#2f3a8f', '#e84a5f'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.22), lt = S(c, 0.4), o = { yW: 160, yH: 344, hemW: 58, e: 1.4, hipE: 2.2, wave: 5 };
+      const sk = skirtShape(G, o);
+      // korzet bez ramínek (srdíčkový výstřih)
+      const sd = (y) => G.sx(y) + 1.4;
+      const L = [], R = [];
+      for (let y = 122; y <= 162; y += 8) { L.push([100 - sd(y), y]); R.push([100 + sd(y), y]); }
+      const bod = `M${100 - sd(116)} 116 Q${100 - 12} 110 100 120 Q${100 + 12} 110 ${100 + sd(116)} 116 L${100 + sd(122)} 122 ` + curve(R, false, 'L') + ` L${100 - sd(162)} 162 ` + curve(L.slice().reverse(), false, 'L') + 'Z';
+      let sp = '';
+      [[70, 200], [118, 214], [88, 240], [132, 262], [64, 276], [102, 290], [76, 318], [126, 322], [100, 336], [146, 300]].forEach(([x, y]) => { sp += star(x, y, 0.5, lt); });
+      return `<path d="${sk}" fill="${c}"/>` + clip(`gw-${u}`, sk, pleats(G, o, 9, 0.1) + sp +
+        `<path d="M${100 - 6} 166 Q${100 - 30} 250 ${100 - 52} 342 M${100 + 6} 166 Q${100 + 30} 250 ${100 + 52} 342" stroke="#fff" stroke-width="3" opacity=".22" fill="none"/>`) +
+        `<path d="${bod}" fill="${c}"/>` + shade(G, 124, 160, 1.4, 0.1) +
+        `<path d="M${100 - sd(116)} 116 Q${100 - 12} 110 100 120 Q${100 + 12} 110 ${100 + sd(116)} 116" stroke="${lt}" stroke-width="2.2" fill="none"/>` +
+        [0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${100 - 18 + i * 7.2}" cy="${i % 2 ? 150 : 140}" r="1.5" fill="${lt}"/>`).join('') +
+        `<path d="${BF.band(G, 160, 168, 2.2)}" fill="${dk}"/><path d="M100 164 q-14 -9 -17 1 q8 9 17 -1 q14 -9 17 1 q-8 9 -17 -1" fill="${lt}" stroke="${dk}" stroke-width="1"/><circle cx="100" cy="164" r="3" fill="${dk}"/>` +
+        `<path d="M${100 - 58} 344 Q${100 - 29} 349 100 344.5 Q${100 + 29} 349 ${100 + 58} 344" stroke="${lt}" stroke-width="2.4" fill="none"/>`;
+    } });
+
+  reg(['girl'], { key: 'sport', slot: 'dress', name: 'Sportovní šaty', pal: ['#ffffff', '#ff8fb8', '#7fd6c9', '#ffd35c', '#9ab8ff'],
+    draw: (c, G, u) => {
+      const dk = S(c, -0.2), ac = lum(c) > 0.7 ? '#ff6fa3' : '#fff', o = { yW: 160, yH: 234, hemW: 40, e: 1.5, hipE: 3.2, wave: 2 };
+      const sk = skirtShape(G, o), bod = BF.bodice(G, { yN: 112, yHem: 162, e: 1.5, strapW: 3 });
+      return `<path d="${sk}" fill="${c}"/>` + pleats(G, o, 10, 0.1) + `<path d="${bod}" fill="${c}"/>` + shade(G, 120, 160, 1.5) +
+        `<path d="${BF.band(G, 156, 164, 1.8)}" fill="${ac}"/>` +
+        `<path d="M${100 - 40} 226 Q100 232 ${100 + 40} 226 L${100 + 40.6} 231 Q100 236 ${100 - 40.6} 231Z" fill="${ac}"/>` +
+        `<path d="M${100 - G.nk - 12} 98 Q${100 - G.nk - 9} 116 ${100 - G.sx(130) - 1.5} 128 M${100 + G.nk + 12} 98 Q${100 + G.nk + 9} 116 ${100 + G.sx(130) + 1.5} 128" stroke="${ac}" stroke-width="2.4" fill="none"/>` +
+        `<path d="M100 114 V162" stroke="${dk}" stroke-width="1.4"/><rect x="98.2" y="113" width="3.6" height="4" rx="1" fill="${ac}"/>` +
+        star(100 - 12, 138, 0.8, ac) + `<path d="M${100 + 6} 134 h12 M${100 + 6} 140 h9" stroke="${ac}" stroke-width="2" stroke-linecap="round"/>`;
+    } });
+
+  /* ======================= BOTY ======================= */
+  // pomocník: levá bota v místě chodidla, pravá = zrcadlo
+  const pair = (G, fn) => {
+    const cx = 100 - G.lc(350);
+    return fn(cx) + `<g transform="translate(200 0) scale(-1 1)">${fn(cx)}</g>`;
+  };
+  const sole = (cx, y, w, h, col) => `<path d="M${cx - w} ${y} Q${cx - w - 1} ${y + h} ${cx - w + 4} ${y + h + 1.5} L${cx + w - 4} ${y + h + 1.5} Q${cx + w + 1} ${y + h} ${cx + w} ${y}Z" fill="${col}"/>`;
+
+  reg(['girl'], { key: 'flats', slot: 'shoes', name: 'Baleríny', pal: ['#ff8fb8', '#ffffff', '#c9a6ff', '#ffd35c', '#2f2f3c'],
+    draw: (c, G) => pair(G, (cx) => {
+      const dk = S(c, -0.2);
+      return `<path d="M${cx - 12} 361 Q${cx - 12.5} 351 ${cx - 6} 353.5 Q${cx} 358 ${cx + 6} 353.5 Q${cx + 12.5} 351 ${cx + 12} 361 Q${cx + 11} 370.5 ${cx} 371 Q${cx - 11} 370.5 ${cx - 12} 361Z" fill="${c}"/>` +
+        `<path d="M${cx - 12} 365 Q${cx} 372.5 ${cx + 12} 365 L${cx + 11} 369 Q${cx} 373 ${cx - 11} 369Z" fill="${dk}"/>` +
+        `<path d="M${cx - 6} 353.5 Q${cx} 358 ${cx + 6} 353.5" stroke="${S(c, 0.4)}" stroke-width="1.5" fill="none"/>` +
+        `<path d="M${cx} 359 q-6 -4 -7 1 q4 4 7 -1 q6 -4 7 1 q-4 4 -7 -1" fill="${dk}"/><circle cx="${cx}" cy="359" r="1.5" fill="${S(c, 0.5)}"/>`;
+    }) });
+
+  reg(['girl'], { key: 'boots', slot: 'shoes', name: 'Kotníkové kozačky', pal: ['#8a5a3c', '#2f2f3c', '#f1dfc8', '#ff8fb8', '#6b3a5c'],
+    draw: (c, G) => pair(G, (cx) => {
+      const dk = S(c, -0.25), lt = S(c, 0.25);
+      return `<path d="M${cx - 8.8} 322 L${cx + 8.8} 322 L${cx + 9.4} 350 Q${cx + 13.5} 352 ${cx + 12.5} 362 Q${cx + 12} 369 ${cx} 369.5 Q${cx - 12} 369 ${cx - 12.5} 362 Q${cx - 13.5} 352 ${cx - 9.4} 350Z" fill="${c}"/>` +
+        `<path d="M${cx + 3} 322 L${cx + 8.8} 322 L${cx + 9.4} 350 Q${cx + 13.5} 352 ${cx + 12.5} 362 Q${cx + 12} 369 ${cx} 369.5Z" fill="#000" opacity=".1"/>` +
+        `<path d="M${cx - 9.4} 322 H${cx + 9.4}" stroke="${dk}" stroke-width="3"/>` +
+        `<path d="M${cx - 12.5} 366 Q${cx} 372 ${cx + 12.5} 366 L${cx + 12} 371 Q${cx} 375 ${cx - 12} 371Z" fill="${dk}"/>` +
+        `<path d="M${cx - 5} 327 V348" stroke="${lt}" stroke-width="1.6"/><rect x="${cx - 6.6}" y="326" width="3.2" height="4" rx="1" fill="#ffd35c"/>` +
+        stitchLine(`M${cx - 8.5} 330 V347 M${cx + 8.5} 330 V347`, lt, 1) + `<path d="M${cx - 6} 355 Q${cx} 351 ${cx + 6} 355" stroke="${dk}" stroke-width="1.3" fill="none"/>`;
+    }) });
+
+  reg(['girl'], { key: 'platform', slot: 'shoes', name: 'Tenisky na platformě', pal: ['#ffffff', '#ffb7d5', '#c9a6ff', '#9ad7ff', '#222a3c'],
+    draw: (c, G) => pair(G, (cx) => {
+      const dk = S(c, -0.2), pk = lum(c) > 0.7 ? '#ff6fa3' : '#fff';
+      return `<path d="M${cx - 9.4} 336 L${cx + 9.4} 336 L${cx + 9.8} 352 Q${cx + 13.4} 354 ${cx + 12.8} 361 Q${cx + 12} 364 ${cx} 364 Q${cx - 12} 364 ${cx - 12.8} 361 Q${cx - 13.4} 354 ${cx - 9.8} 352Z" fill="${c}"/>` +
+        `<path d="M${cx - 9.4} 336 H${cx + 9.4}" stroke="${pk}" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<path d="M${cx - 6} 345 L${cx + 6} 351 M${cx + 6} 345 L${cx - 6} 351 M${cx - 6} 350 L${cx + 6} 356 M${cx + 6} 350 L${cx - 6} 356" stroke="${pk}" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>` +
+        `<path d="M${cx - 12} 360 Q${cx} 354 ${cx + 12} 360 L${cx + 12} 364 Q${cx} 364 ${cx - 12} 364Z" fill="${S(c, -0.07)}"/>` +
+        `<path d="M${cx - 13.4} 363 Q${cx - 14} 373 ${cx - 8} 374.5 L${cx + 8} 374.5 Q${cx + 14} 373 ${cx + 13.4} 363Z" fill="#fff" stroke="${dk}" stroke-width="1"/>` +
+        stitchLine(`M${cx - 11} 369 Q${cx} 372 ${cx + 11} 369`, '#c7ccdc', 1.1) + `<path d="M${cx - 13} 366 H${cx + 13}" stroke="${pk}" stroke-width="1.6"/>`;
+    }) });
+
+  reg(['girl'], { key: 'sandals', slot: 'shoes', name: 'Sandálky', pal: ['#ffd35c', '#ff8fb8', '#ffffff', '#7fd6c9', '#c98a4b'],
+    draw: (c, G) => pair(G, (cx) => {
+      const dk = S(c, -0.25);
+      return `<path d="M${cx - 12} 360 Q${cx - 12.5} 371 ${cx} 371.5 Q${cx + 12.5} 371 ${cx + 12} 360 Q${cx + 11} 352 ${cx} 352 Q${cx - 11} 352 ${cx - 12} 360Z" fill="${dk}" opacity=".0"/>` +
+        `<path d="M${cx - 11.4} 364 Q${cx - 12.4} 372.5 ${cx} 373 Q${cx + 12.4} 372.5 ${cx + 11.4} 364 L${cx + 11} 367 Q${cx} 371 ${cx - 11} 367Z" fill="${dk}"/>` +
+        `<path d="M${cx - 11.4} 364 Q${cx} 368 ${cx + 11.4} 364 L${cx + 12} 368 Q${cx} 372 ${cx - 12} 368Z" fill="${c}" opacity="0"/>` +
+        `<path d="M${cx - 10.5} 358 Q${cx} 351 ${cx + 10.5} 358" stroke="${c}" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
+        `<path d="M${cx - 9} 350.6 H${cx + 9}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="${cx + 8}" cy="350.6" r="2" fill="#ffd35c" stroke="#b98d28" stroke-width=".5"/>` +
+        `<path d="M${cx} 352 L${cx} 359" stroke="${c}" stroke-width="2.2"/>` + heart(cx, 361, 0.55, S(c, 0.45)) +
+        `<path d="M${cx - 12} 364 Q${cx} 360 ${cx + 12} 364" stroke="${c}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    }) });
+
+  reg(['boy'], { key: 'skate', slot: 'shoes', name: 'Skate boty', pal: ['#2f3a52', '#e0584f', '#f4f4f4', '#4a6fd0', '#6bcf7f'],
+    draw: (c, G) => pair(G, (cx) => {
+      const dk = S(c, -0.25), lt = S(c, 0.3);
+      return `<path d="M${cx - 11} 340 L${cx + 11} 340 L${cx + 12} 351 Q${cx + 15.5} 355 ${cx + 14.5} 363 Q${cx + 14} 368 ${cx} 368 Q${cx - 14} 368 ${cx - 14.5} 363 Q${cx - 15.5} 355 ${cx - 12} 351Z" fill="${c}"/>` +
+        `<path d="M${cx + 4} 340 L${cx + 11} 340 L${cx + 12} 351 Q${cx + 15.5} 355 ${cx + 14.5} 363 Q${cx + 14} 368 ${cx} 368Z" fill="#000" opacity=".1"/>` +
+        `<path d="M${cx - 11} 340 H${cx + 11}" stroke="${dk}" stroke-width="3.2" stroke-linecap="round"/><rect x="${cx - 6}" y="342" width="12" height="9" rx="3" fill="${lt}"/>` +
+        `<path d="M${cx - 5} 345 H${cx + 5} M${cx - 5} 348.4 H${cx + 5}" stroke="${dk}" stroke-width="1.3"/>` +
+        `<path d="M${cx - 14.5} 360 Q${cx} 366 ${cx + 14.5} 360" stroke="#fff" stroke-width="2" fill="none"/>` +
+        `<path d="M${cx - 15.5} 365 Q${cx - 16.5} 374 ${cx - 9} 374.6 L${cx + 9} 374.6 Q${cx + 16.5} 374 ${cx + 15.5} 365Z" fill="#f2e3c4" stroke="#d6c39a" stroke-width="1"/>` +
+        stitchLine(`M${cx - 13} 369.5 H${cx + 13}`, '#b79e6c', 1);
+    }) });
+
+  reg(['boy'], { key: 'hightop', slot: 'shoes', name: 'Kotníkové tenisky', pal: ['#ffffff', '#e0584f', '#4a6fd0', '#ffd35c', '#2f3a52'],
+    draw: (c, G) => pair(G, (cx) => {
+      const dk = S(c, -0.22), ac = lum(c) > 0.7 ? '#e0584f' : '#fff';
+      return `<path d="M${cx - 9.2} 324 L${cx + 9.2} 324 L${cx + 10} 350 Q${cx + 14} 353 ${cx + 13.5} 361 Q${cx + 13} 366 ${cx} 366 Q${cx - 13} 366 ${cx - 13.5} 361 Q${cx - 14} 353 ${cx - 10} 350Z" fill="${c}"/>` +
+        `<path d="M${cx + 3} 324 L${cx + 9.2} 324 L${cx + 10} 350 Q${cx + 14} 353 ${cx + 13.5} 361 Q${cx + 13} 366 ${cx} 366Z" fill="#000" opacity=".09"/>` +
+        `<path d="M${cx - 9.2} 324 H${cx + 9.2}" stroke="${ac}" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<circle cx="${cx - 5.6}" cy="338" r="4.2" fill="${ac}"/><path d="M${cx - 5.6} 336 v4 M${cx - 7.6} 338 h4" stroke="${c}" stroke-width="1.2"/>` +
+        [330, 336, 342, 348].map((y) => `<path d="M${cx - 4.6} ${y} L${cx + 4.6} ${y + 4} M${cx + 4.6} ${y} L${cx - 4.6} ${y + 4}" stroke="${dk}" stroke-width="1.3" stroke-linecap="round"/>`).join('') +
+        `<path d="M${cx - 13} 356 Q${cx} 349 ${cx + 13} 356 L${cx + 13.5} 362 Q${cx} 366 ${cx - 13.5} 362Z" fill="${S(c, -0.05)}" stroke="${dk}" stroke-width=".7"/>` +
+        `<path d="M${cx - 14.4} 363 Q${cx - 15.2} 373 ${cx - 8} 374.4 L${cx + 8} 374.4 Q${cx + 15.2} 373 ${cx + 14.4} 363Z" fill="#fff" stroke="#c9cfdd" stroke-width="1"/><path d="M${cx - 14.5} 368 H${cx + 14.5}" stroke="${ac}" stroke-width="1.8"/>`;
+    }) });
+
+  reg(['boy'], { key: 'runner', slot: 'shoes', name: 'Sportovní boty', pal: ['#2fb67a', '#ff7a5c', '#4a6fd0', '#ffd35c', '#9aa4b8'],
+    draw: (c, G) => pair(G, (cx) => {
+      const dk = S(c, -0.25), lt = S(c, 0.4);
+      return `<path d="M${cx - 10.4} 336 L${cx + 10.4} 336 L${cx + 11.2} 352 Q${cx + 15} 355 ${cx + 14.2} 362 Q${cx + 13.5} 367 ${cx} 367 Q${cx - 13.5} 367 ${cx - 14.2} 362 Q${cx - 15} 355 ${cx - 11.2} 352Z" fill="${c}"/>` +
+        `<path d="M${cx + 3} 336 L${cx + 10.4} 336 L${cx + 11.2} 352 Q${cx + 15} 355 ${cx + 14.2} 362 Q${cx + 13.5} 367 ${cx} 367Z" fill="#000" opacity=".1"/>` +
+        `<path d="M${cx - 10.4} 336 H${cx + 10.4}" stroke="${dk}" stroke-width="3" stroke-linecap="round"/>` +
+        `<path d="M${cx - 9} 358 Q${cx - 2} 344 ${cx + 11} 350" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
+        [341, 346].map((y) => `<path d="M${cx - 4} ${y} H${cx + 4}" stroke="${lt}" stroke-width="1.6" stroke-linecap="round"/>`).join('') +
+        `<path d="M${cx - 14.6} 363 Q${cx - 15.4} 373 ${cx - 8} 374.4 L${cx + 8} 374.4 Q${cx + 15.4} 373 ${cx + 14.6} 363Z" fill="#fff" stroke="${lt}" stroke-width="1.2"/>` +
+        `<path d="M${cx - 12} 369.5 Q${cx} 372 ${cx + 12} 369.5" stroke="${c}" stroke-width="2.2" fill="none"/>` + `<circle cx="${cx - 7}" cy="345" r="1.2" fill="${lt}"/><circle cx="${cx - 7}" cy="349" r="1.2" fill="${lt}"/>`;
+    }) });
+
+  /* ======================= DOPLŇKY ======================= */
+  const EYE_Y = 58;
+  reg(['girl', 'boy'], { key: 'shades', slot: 'glasses', name: 'Sluneční brýle',
+    pal: { girl: ['#2a2a3a', '#ff6fa3', '#ffd35c', '#ffffff', '#6a5cf0'], boy: ['#1f2233', '#e0584f', '#4a6fd0', '#ffd35c', '#f4f4f4'] },
+    draw: (c, G) => {
+      const g = G.head === 'g', lens = '#1c1f33';
+      const lensP = (cx) => `M${cx - 10.2} 51.4 H${cx + 10.2} V${g ? 60 : 59} Q${cx + 10.2} ${g ? 67.6 : 66.6} ${cx} ${g ? 67.6 : 66.6} Q${cx - 10.2} ${g ? 67.6 : 66.6} ${cx - 10.2} ${g ? 60 : 59}Z`;
+      return [-1, 1].map((d) => `<path d="M${100 + d * 20.6} 54 L${100 + d * 26} 55.4" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>` +
+        `<path d="${lensP(100 + d * 11)}" fill="${lens}" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>` +
+        `<path d="M${100 + d * 11 - 6} 55 L${100 + d * 11 - 1} 55 M${100 + d * 11 - 6.4} 58 L${100 + d * 11 - 3.6} 58" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>`).join('') +
+        `<path d="M${100 - 1.4} 54 Q100 52 ${100 + 1.4} 54" stroke="${c}" stroke-width="2.4" fill="none"/>`;
+    } });
+
+  reg(['girl'], { key: 'heartshades', slot: 'glasses', name: 'Srdíčkové brýle', pal: ['#ff6fa3', '#ffffff', '#c9a6ff', '#ffd35c', '#2a2a3a'],
+    draw: (c) => [-1, 1].map((d) => `<path d="M${100 + d * 20} 54 L${100 + d * 26} 55.4" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<g transform="translate(${100 + d * 11} 58) scale(1.2)"><path d="${HEART}" fill="#2a1f45" opacity=".85" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></g>` +
+      `<path d="M${100 + d * 11 - 5.4} 55 q2 -2 4 -1" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>`).join('') +
+      `<path d="M98.6 55 Q100 53.2 101.4 55" stroke="${c}" stroke-width="2.2" fill="none"/>` });
+
+  reg(['girl'], { key: 'bow', slot: 'hairacc', name: 'Mašle', pal: ['#ff6fa3', '#ffd35c', '#9ad7ff', '#c9a6ff', '#ffffff'],
+    draw: (c) => {
+      const dk = S(c, -0.2);
+      return `<g transform="translate(118 28) rotate(-20)"><path d="M0 0 L-18 -11 Q-22 0 -18 11Z M0 0 L18 -11 Q22 0 18 11Z" fill="${c}" stroke="${dk}" stroke-width="1.2" stroke-linejoin="round"/>` +
+        `<path d="M-14 -7 L-5 -2 M-14 7 L-5 2 M14 -7 L5 -2 M14 7 L5 2" stroke="${dk}" stroke-width="1" opacity=".5"/><circle r="5" fill="${dk}"/><circle cx="-1.2" cy="-1.2" r="1.6" fill="#fff" opacity=".6"/></g>`;
+    } });
+
+  reg(['girl'], { key: 'headband', slot: 'hat', name: 'Čelenka', pal: ['#ff6fa3', '#ffffff', '#ffd35c', '#7fd6c9', '#6a5cf0'],
+    draw: (c) => {
+      const dk = S(c, -0.2);
+      return `<path d="M73 52 Q74 14 100 14 Q126 14 127 52" stroke="${dk}" stroke-width="7.4" fill="none" stroke-linecap="round"/><path d="M73 52 Q74 14 100 14 Q126 14 127 52" stroke="${c}" stroke-width="5.6" fill="none" stroke-linecap="round"/>` +
+        `<path d="M80 30 Q88 20 98 18" stroke="#fff" stroke-width="1.4" fill="none" opacity=".5" stroke-linecap="round"/>` +
+        `<g transform="translate(116 19)">` + [0, 72, 144, 216, 288].map((a) => `<ellipse rx="3.4" ry="5.2" cy="-5" transform="rotate(${a})" fill="#fff" stroke="${dk}" stroke-width=".7"/>`).join('') + `<circle r="3" fill="#ffd35c"/></g>`;
+    } });
+
+  reg(['girl'], { key: 'crown', slot: 'hat', name: 'Korunka', pal: ['#ffd35c', '#e8e8f2', '#ff9cc2', '#9ad7ff', '#c9a6ff'],
+    draw: (c) => {
+      const dk = S(c, -0.25), lt = S(c, 0.4);
+      return `<path d="M78 28 L81 6 L91 18 L100 2 L109 18 L119 6 L122 28 Q100 33 78 28Z" fill="${c}" stroke="${dk}" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<path d="M80 22 Q100 27 120 22" stroke="${lt}" stroke-width="2" fill="none"/>` +
+        `<circle cx="81" cy="5" r="2.6" fill="#ff6fa3"/><circle cx="100" cy="1.5" r="2.8" fill="#6a5cf0"/><circle cx="119" cy="5" r="2.6" fill="#ff6fa3"/>` +
+        `<circle cx="90" cy="25" r="2.2" fill="#9ad7ff"/><circle cx="100" cy="26.4" r="2.6" fill="#ff6fa3"/><circle cx="110" cy="25" r="2.2" fill="#9ad7ff"/>` +
+        `<path d="M85 14 L89 22" stroke="#fff" stroke-width="1.4" opacity=".6"/>`;
+    } });
+
+  reg(['girl', 'boy'], { key: 'phones', slot: 'hat', name: 'Sluchátka',
+    pal: { girl: ['#ff9cc2', '#ffffff', '#7fd6c9', '#c9a6ff', '#2f2f3c'], boy: ['#2f2f3c', '#e0584f', '#2fd4c0', '#4a6fd0', '#f4f4f4'] },
+    draw: (c) => {
+      const dk = S(c, -0.25);
+      return `<path d="M70 56 Q66 6 100 6 Q134 6 130 56" stroke="${S(c, -0.35)}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M70 56 Q66 6 100 6 Q134 6 130 56" stroke="${c}" stroke-width="4.6" fill="none" stroke-linecap="round"/>` +
+        [-1, 1].map((d) => `<rect x="${d < 0 ? 62 : 128}" y="45" width="10" height="26" rx="5" fill="${c}" stroke="${dk}" stroke-width="1.4"/><rect x="${d < 0 ? 66 : 124}" y="49" width="6.5" height="18" rx="3" fill="${dk}" opacity=".7"/>` +
+          `<path d="M${d < 0 ? 64.4 : 130.4} 50 v14" stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>`).join('');
+    } });
+
+  reg(['boy'], { key: 'cap', slot: 'hat', name: 'Kšiltovka', pal: ['#e8494f', '#2f86d0', '#2f3a52', '#4fa86b', '#ffd35c'],
+    draw: (c) => {
+      const dk = S(c, -0.25);
+      return `<path d="M71 45 Q68 8 100 6 Q132 8 129 45 Q100 36 71 45Z" fill="${c}"/>` +
+        `<path d="M100 6 Q86 20 86 41 M100 6 Q114 20 114 41" stroke="${dk}" stroke-width="1.3" fill="none"/>` +
+        `<path d="M118 14 Q131 24 129 45 Q116 40 110 40 Q114 24 112 12Z" fill="#000" opacity=".1"/>` +
+        `<circle cx="100" cy="7" r="2.8" fill="${dk}"/>` + star(100, 24, 0.9, '#fff') +
+        `<path d="M68 43 Q100 54 132 43 Q130 51 100 51 Q70 51 68 43Z" fill="${S(c, -0.1)}" stroke="${dk}" stroke-width="1.2" stroke-linejoin="round"/>` +
+        `<path d="M72 44 Q100 50 128 44" stroke="#fff" stroke-width="1" opacity=".4" fill="none"/>` + stitchLine('M71 43 Q100 38 129 43', '#fff', 1);
+    } });
+
+  reg(['girl'], { key: 'necklace', slot: 'necklace', name: 'Náhrdelník', pal: ['#ffd35c', '#e8e8f2', '#ff9cc2', '#9ad7ff', '#c9a6ff'],
+    draw: (c, G) => {
+      const dk = S(c, -0.25), nb = G.nk + 1.8;
+      return `<path d="M${100 - nb} 93 Q100 128 ${100 + nb} 93" stroke="${dk}" stroke-width="2.4" fill="none"/><path d="M${100 - nb} 93 Q100 128 ${100 + nb} 93" stroke="${c}" stroke-width="1.4" fill="none" stroke-dasharray="2 1.4"/>` +
+        `<g transform="translate(100 112)"><path transform="scale(.95)" d="${HEART}" fill="${c}" stroke="${dk}" stroke-width="1"/><circle cx="-1.6" cy="-1.4" r="1.2" fill="#fff" opacity=".7"/></g>`;
+    } });
+
+  reg(['girl'], { key: 'handbag', slot: 'bag', name: 'Kabelka', pal: ['#ff8fb8', '#f2b134', '#ffffff', '#8fd3ff', '#2f2f3c'],
+    draw: (c, G) => {
+      const h = G.hand(-1), x = h[0] - 5, dk = S(c, -0.25), lt = S(c, 0.35);
+      return `<path d="M${x - 9} 240 Q${x - 12} 196 ${x} 198 Q${x + 12} 196 ${x + 9} 240" stroke="${dk}" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
+        `<rect x="${x - 19}" y="226" width="38" height="28" rx="8" fill="${c}"/><path d="M${x - 19} 238 Q${x} 250 ${x + 19} 238 L${x + 19} 234 Q${x + 19} 226 ${x + 11} 226 L${x - 11} 226 Q${x - 19} 226 ${x - 19} 234Z" fill="${lt}" stroke="${dk}" stroke-width="1.3" stroke-linejoin="round"/>` +
+        `<circle cx="${x}" cy="241.5" r="3.2" fill="#ffd35c" stroke="#b98d28" stroke-width=".7"/>` + `<path d="M${x + 12} 232 Q${x + 17} 240 ${x + 18} 252 L${x + 18} 244 Q${x + 18} 234 ${x + 12} 232Z" fill="#000" opacity=".1"/>` +
+        stitchLine(`M${x - 15} 250 H${x + 15}`, '#fff', 1) + heart(x - 11, 247, 0.4, '#fff');
+    } });
+
+  reg(['girl', 'boy'], { key: 'backpack', slot: 'bag', name: { girl: 'Batůžek', boy: 'Sportovní batoh' },
+    pal: { girl: ['#c9a6ff', '#ff8fb8', '#7fd6c9', '#ffd35c', '#f3e9d9'], boy: ['#e0584f', '#2f3a52', '#4a6fd0', '#4fa86b', '#ffd35c'] },
+    draw: (c, G) => {
+      const g = G.head === 'g', dk = S(c, -0.25), lt = S(c, 0.25), big = g ? 6 : 9;
+      let s = '';
+      for (const d of [-1, 1]) {
+        const ox = G.sw + 1;
+        s += `<path d="M${100 + d * ox} 108 Q${100 + d * (ox + big)} 126 ${100 + d * (ox + big - 1)} 160 Q${100 + d * (ox + big - 2)} 178 ${100 + d * (ox - 2)} 180Z" fill="${dk}"/>`;
+        s += `<path d="M${100 + d * (G.nk + 8)} 97 Q${100 + d * (G.nk + 10)} 130 ${100 + d * (G.sx(150) - 1)} 160 L${100 + d * (G.sx(150) - 8)} 160 Q${100 + d * (G.nk + 3)} 128 ${100 + d * (G.nk + 3)} 97Z" fill="${c}" stroke="${dk}" stroke-width="1.2" stroke-linejoin="round"/>`;
+        s += stitchLine(`M${100 + d * (G.nk + 6)} 100 Q${100 + d * (G.nk + 8)} 128 ${100 + d * (G.sx(150) - 5)} 156`, '#fff', 1);
+        s += `<rect x="${100 + d * (G.sx(150) - 5) - 3.4}" y="158" width="6.8" height="5.6" rx="1.4" fill="${lt}" stroke="${dk}" stroke-width="1"/>`;
+      }
+      if (!g) s += `<path d="M${100 - G.sx(130) + 3} 128 Q100 133 ${100 + G.sx(130) - 3} 128" stroke="${lt}" stroke-width="3" fill="none"/><rect x="95.6" y="125.6" width="8.8" height="6.4" rx="1.5" fill="${dk}"/>`;
+      else s += heart(100 - G.nk - 7, 140, 0.55, '#fff');
+      return s;
+    } });
+
+  reg(['boy'], { key: 'watch', slot: 'watch', name: 'Hodinky', pal: ['#2f3a52', '#e0584f', '#2fb67a', '#ffd35c', '#c4cde0'],
+    draw: (c, G) => {
+      const p = BF.armPt(G, -1, 0.93), dk = S(c, -0.3);
+      return `<rect x="${p[0] - G.aw / 2 - 1.4}" y="${p[1] - 3}" width="${G.aw + 2.8}" height="6.4" rx="2" fill="${c}"/>` +
+        `<rect x="${p[0] - 7}" y="${p[1] - 7}" width="14" height="13" rx="3.6" fill="#1c1f33" stroke="${dk}" stroke-width="2"/>` +
+        `<path d="M${p[0]} ${p[1] - 4} V${p[1] - 0.4} L${p[0] + 3} ${p[1] + 1.6}" stroke="#7fe8ff" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
+        `<path d="M${p[0] - 5} ${p[1] - 5} h4" stroke="#fff" stroke-width="1" opacity=".5"/>`;
+    } });
+
+  const hold = (G) => G.hand(1);
+  const teddy = (x, y, c) => {
+    const dk = S(c, -0.3), lt = S(c, 0.45);
+    return `<circle cx="${x - 8.4}" cy="${y - 4}" r="4.6" fill="${c}" stroke="${dk}" stroke-width="1"/><circle cx="${x + 8.4}" cy="${y - 4}" r="4.6" fill="${c}" stroke="${dk}" stroke-width="1"/>` +
+      `<circle cx="${x - 8.4}" cy="${y - 4}" r="2" fill="${lt}"/><circle cx="${x + 8.4}" cy="${y - 4}" r="2" fill="${lt}"/>` +
+      `<ellipse cx="${x}" cy="${y + 20}" rx="11.6" ry="13.4" fill="${c}" stroke="${dk}" stroke-width="1.2"/><ellipse cx="${x}" cy="${y + 22}" rx="6.8" ry="8.6" fill="${lt}"/>` +
+      `<ellipse cx="${x - 12.4}" cy="${y + 15}" rx="4.4" ry="7" transform="rotate(16 ${x - 12.4} ${y + 15})" fill="${c}" stroke="${dk}" stroke-width="1"/><ellipse cx="${x + 12.4}" cy="${y + 15}" rx="4.4" ry="7" transform="rotate(-16 ${x + 12.4} ${y + 15})" fill="${c}" stroke="${dk}" stroke-width="1"/>` +
+      `<ellipse cx="${x - 6.6}" cy="${y + 32}" rx="5" ry="4.4" fill="${c}" stroke="${dk}" stroke-width="1"/><ellipse cx="${x + 6.6}" cy="${y + 32}" rx="5" ry="4.4" fill="${c}" stroke="${dk}" stroke-width="1"/>` +
+      `<circle cx="${x}" cy="${y + 3}" r="10.6" fill="${c}" stroke="${dk}" stroke-width="1.2"/><ellipse cx="${x}" cy="${y + 7}" rx="5.2" ry="4" fill="${lt}"/>` +
+      `<circle cx="${x - 3.8}" cy="${y + 1}" r="1.4" fill="#2b1c2a"/><circle cx="${x + 3.8}" cy="${y + 1}" r="1.4" fill="#2b1c2a"/><ellipse cx="${x}" cy="${y + 5.4}" rx="1.8" ry="1.2" fill="#4a2c1a"/>` +
+      `<path d="M${x - 1.8} ${y + 8} Q${x} ${y + 9.8} ${x + 1.8} ${y + 8}" stroke="#4a2c1a" stroke-width=".9" fill="none"/>` +
+      `<path d="M${x} ${y + 14} l-6 -3 v6 z M${x} ${y + 14} l6 -3 v6 z" fill="#ff5c8a"/><circle cx="${x}" cy="${y + 14}" r="1.6" fill="#d83d6c"/>`;
+  };
+  reg(['girl', 'boy'], { key: 'plush', slot: 'hand', name: 'Plyšák', pal: ['#cd9a63', '#f1d3ae', '#ffb7c9', '#b9a7f0', '#9ad7d0'],
+    draw: (c, G) => { const h = hold(G); return teddy(h[0] + 3, h[1] - 8, c); } });
+
+  reg(['girl'], { key: 'phone', slot: 'hand', name: 'Telefon', pal: ['#ff8fb8', '#9ad7ff', '#ffd35c', '#c9a6ff', '#2f2f3c'],
+    draw: (c, G) => {
+      const h = hold(G), dk = S(c, -0.25);
+      const skin = BF.skinNow || '#ffdcc4';
+      return `<g transform="translate(${h[0] + 1} ${h[1] - 22}) rotate(-8)"><rect x="-8" y="-13" width="16" height="30" rx="4" fill="${c}" stroke="${dk}" stroke-width="1.2"/>` +
+        `<rect x="-6" y="-10.6" width="12" height="22.6" rx="2.2" fill="#1c1f33"/><rect x="-6" y="-10.6" width="12" height="22.6" rx="2.2" fill="#7fe8ff" opacity=".22"/>` +
+        heart(0, -1, 0.9, '#ff6fa3') + `<path d="M-4 -8 h8" stroke="#fff" stroke-width="1" opacity=".6"/><circle cx="0" cy="14.6" r="1" fill="#fff" opacity=".6"/>` +
+        `<ellipse cx="-7.4" cy="8" rx="2.4" ry="4.6" fill="${skin}"/><ellipse cx="7.4" cy="8" rx="2.4" ry="4.6" fill="${skin}"/><ellipse cx="0" cy="14.5" rx="6.6" ry="3.4" fill="${skin}"/></g>`;
+    } });
+
+  reg(['boy'], { key: 'board', slot: 'hand', name: 'Skateboard', pal: ['#2fb67a', '#e0584f', '#4a6fd0', '#ffd35c', '#222b44'],
+    draw: (c, G) => {
+      const h = hold(G), x = h[0] + 5, y0 = h[1] - 14, dk = S(c, -0.3);
+      const skin = BF.skinNow || '#ffdcc4';
+      return `<rect x="${x - 7.6}" y="${y0}" width="15.2" height="88" rx="7.6" fill="${c}" stroke="${dk}" stroke-width="1.2"/>` +
+        `<rect x="${x - 5.6}" y="${y0 + 3}" width="11.2" height="82" rx="5.6" fill="#2a2a36" opacity=".88"/>` +
+        `<path d="M${x - 4} ${y0 + 20} l8 6 -8 6 8 6" stroke="#ffd35c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<circle cx="${x}" cy="${y0 + 62}" r="4.4" fill="${c}"/><path d="M${x - 2.4} ${y0 + 62} h4.8" stroke="#fff" stroke-width="1.4"/>` +
+        [[-9.4, 16], [9.4, 16], [-9.4, 72], [9.4, 72]].map(([dx, dy]) => `<rect x="${x + dx - 2.4}" y="${y0 + dy - 5}" width="4.8" height="10" rx="2.4" fill="#f4f4f4" stroke="#c9cfdd" stroke-width=".8"/>`).join('') +
+        `<ellipse cx="${x - 4}" cy="${y0 + 12}" rx="4.4" ry="3.2" fill="${skin}"/>`;
+    } });
+
+  reg(['boy'], { key: 'ball', slot: 'hand', name: 'Fotbalový míč', pal: ['#ffffff', '#ffd35c', '#ff7a5c', '#9ad7ff', '#7fe0a0'],
+    draw: (c, G) => {
+      const h = hold(G), x = h[0] + 5, y = h[1] + 8, dk = lum(c) > 0.7 ? '#2a2a36' : S(c, -0.5);
+      const pent = (cx, cy, r) => `<path d="${[0, 1, 2, 3, 4].map((i) => `${i ? 'L' : 'M'}${f1(cx + r * Math.sin((i * 2 * Math.PI) / 5))} ${f1(cy - r * Math.cos((i * 2 * Math.PI) / 5))}`).join(' ')}Z" fill="${dk}"/>`;
+      return `<circle cx="${x}" cy="${y}" r="15" fill="${c}" stroke="${dk}" stroke-width="1.4"/>` + pent(x, y, 5.6) +
+        [0, 1, 2, 3, 4].map((i) => { const a = (i * 2 * Math.PI) / 5; return `<path d="M${f1(x + 5.6 * Math.sin(a))} ${f1(y - 5.6 * Math.cos(a))} L${f1(x + 10.4 * Math.sin(a))} ${f1(y - 10.4 * Math.cos(a))}" stroke="${dk}" stroke-width="1.2"/>` + pent(x + 14 * Math.sin(a), y - 14 * Math.cos(a), 3.6); }).join('') +
+        `<path d="M${x - 9} ${y - 8} Q${x - 4} ${y - 12} ${x} ${y - 11}" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`;
+    } });
+
+  /* ---------- rozdělení do záložek ---------- */
+  BF.ITEMS = ITEMS;
+  BF.SLOT_GROUP = { dress: 'top', top: 'top', outer: 'top', bottom: 'bottom', shoes: 'shoes', necklace: 'acc', bag: 'acc', watch: 'acc', hand: 'acc', glasses: 'acc', hat: 'acc', hairacc: 'acc' };
+  BF.SLOT_Z = { dress: 0, top: 1, outer: 2, bottom: 0, shoes: 0, necklace: 0, bag: 1, watch: 2, hand: 3, glasses: 4, hairacc: 5, hat: 6 };
+  BF.TABS = [
+    { id: 'tops', name: 'Vršky', slots: ['top', 'outer'] },
+    { id: 'bottoms', name: 'Spodky', slots: ['bottom'] },
+    { id: 'dresses', name: 'Šaty', slots: ['dress'], only: 'girl' },
+    { id: 'shoes', name: 'Boty', slots: ['shoes'] },
+    { id: 'acc', name: 'Doplňky', slots: ['necklace', 'bag', 'watch', 'hand', 'glasses', 'hat', 'hairacc'] },
+    { id: 'look', name: 'Vzhled' },
+    { id: 'bg', name: 'Pozadí' },
+  ];
+})();

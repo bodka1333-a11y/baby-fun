@@ -5,146 +5,63 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#efe6ff">
+  <meta name="theme-color" content="#f3e6ff">
   <title>Baby fun</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="bg" aria-hidden="true"></div>
+
   <div id="app">
     <header class="bar">
-      <div class="seg" id="seg" data-gender="boy" role="group" aria-label="Kluk nebo holka">
+      <div class="seg" id="seg" data-gender="girl" role="group" aria-label="Holka nebo kluk">
         <span class="glider"></span>
-        <button id="btn-boy" aria-label="Kluk" aria-pressed="true"><i>♂</i><span>Kluk</span></button>
-        <button id="btn-girl" aria-label="Holka" aria-pressed="false"><i>♀</i><span>Holka</span></button>
+        <button id="btn-girl" aria-label="Holka" aria-pressed="true"><i>♀</i><span>Holka</span></button>
+        <button id="btn-boy" aria-label="Kluk" aria-pressed="false"><i>♂</i><span>Kluk</span></button>
       </div>
-      <button id="btn-reset" class="reset" aria-label="Reset – svléknout">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg>
-        <span>Reset</span>
-      </button>
+      <div class="tools">
+        <button id="btn-sound" class="ibtn" aria-label="Zvuk" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.6L12 18.5v-13L7.6 9.5z"/><path class="w1" d="M15.4 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+        </button>
+        <button id="btn-photo" class="ibtn" aria-label="Foto – uložit obrázek">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.4" r="3.4"/></svg>
+        </button>
+        <button id="btn-reset" class="ibtn" aria-label="Reset – svléknout">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg>
+        </button>
+      </div>
     </header>
 
-    <main class="play">
-      <aside id="wardrobe-left" class="wardrobe" aria-label="Šatník vlevo"></aside>
-
-      <section id="stage" class="stage">
-        <!-- Postavička v zaobleném chibi stylu. Souřadnice (viewBox 200x370):
-             hlava 44–156 × 46–146, krk y140–162, ramena y158, trup 68–132 × 156–254,
-             pas y236, nohy 79–98 / 102–121 do y326, chodidla y322–346. -->
-        <svg id="doll" viewBox="0 0 200 370" preserveAspectRatio="xMidYMid meet" aria-label="Postavička">
-          <defs>
-            <linearGradient id="skinG" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="#f6cdb0"/><stop offset=".4" stop-color="#ffe0ca"/><stop offset=".75" stop-color="#ffdcc4"/><stop offset="1" stop-color="#f2bf9f"/>
-            </linearGradient>
-            <radialGradient id="headG" cx=".42" cy=".38" r=".75">
-              <stop offset="0" stop-color="#ffe8d6"/><stop offset=".65" stop-color="#ffdcc4"/><stop offset="1" stop-color="#f3c0a0"/>
-            </radialGradient>
-            <radialGradient id="groundG" cx=".5" cy=".5" r=".5">
-              <stop offset="0" stop-color="#6a4a9a" stop-opacity=".25"/><stop offset="1" stop-color="#6a4a9a" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="lensG" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#5a5f7a"/><stop offset=".5" stop-color="#1f2233"/><stop offset="1" stop-color="#0f1120"/>
-            </linearGradient>
-          </defs>
-
-          <ellipse cx="100" cy="350" rx="66" ry="9" fill="url(#groundG)"/>
-
-          <!-- vlasy vzadu -->
-          <g id="hairback-boy">
-            <ellipse cx="100" cy="92" rx="58" ry="52" fill="#4a2e1b"/>
-          </g>
-          <g id="hairback-girl" style="display:none">
-            <path d="M40 94 Q34 34 100 32 Q166 34 160 94 L170 192 Q168 212 146 210 L54 210 Q32 212 30 192 Z" fill="#a85a2b"/>
-            <path d="M46 120 Q42 160 48 196 M154 120 Q158 160 152 196 M62 110 Q58 160 62 200 M138 110 Q142 160 138 200" stroke="#8a4520" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".45"/>
-          </g>
-
-          <!-- tělo -->
-          <g id="body">
-            <!-- nohy -->
-            <rect x="79" y="232" width="19" height="96" rx="9.5" fill="url(#skinG)"/>
-            <rect x="102" y="232" width="19" height="96" rx="9.5" fill="url(#skinG)"/>
-            <ellipse cx="88.5" cy="332" rx="13" ry="8" fill="#f8d3b8"/>
-            <ellipse cx="111.5" cy="332" rx="13" ry="8" fill="#f3c6a6"/>
-            <!-- trup -->
-            <path d="M70 170 Q70 156 84 156 L116 156 Q130 156 130 170 L133 230 Q134 254 112 255 L88 255 Q66 254 67 230 Z" fill="url(#skinG)"/>
-            <!-- šortky -->
-            <path d="M72 236 L128 236 Q133 254 128 274 Q116 279 102 276 L100 258 L98 276 Q84 279 72 274 Q67 254 72 236 Z" fill="#a9b6cd"/>
-            <path d="M72 236 L128 236 L129 245 L71 245 Z" fill="#7f8da9"/>
-            <path d="M100 245 L129 245 Q132 258 128 274 Q116 279 102 276 Z" fill="#000" opacity=".07"/>
-            <!-- tílko -->
-            <path d="M71 162 Q80 156 90 158 Q100 174 110 158 Q120 156 129 162 L131 228 Q100 242 69 228 Z" fill="#e8edf5"/>
-            <path d="M70 205 Q100 217 130 205 L130 212 Q100 224 70 212 Z" fill="#7fc7d6"/>
-            <path d="M108 160 Q120 156 129 162 L131 228 Q118 236 106 238 Z" fill="#000" opacity=".06"/>
-            <!-- krk -->
-            <path d="M89 136 L111 136 L113 160 Q100 170 87 160 Z" fill="#f1bd9d"/>
-            <!-- ruce -->
-            <g fill="none" stroke-linecap="round">
-              <polyline points="68,172 54,222" stroke="#ffdcc4" stroke-width="17"/>
-              <polyline points="132,172 146,222" stroke="#f6c9aa" stroke-width="17"/>
-            </g>
-            <circle cx="52" cy="228" r="9.5" fill="#ffdcc4"/>
-            <circle cx="148" cy="228" r="9.5" fill="#f6c9aa"/>
-            <!-- uši a hlava -->
-            <circle cx="45" cy="104" r="9" fill="#f6cdb0"/>
-            <circle cx="155" cy="104" r="9" fill="#f1c0a0"/>
-            <ellipse cx="100" cy="96" rx="56" ry="50" fill="url(#headG)"/>
-            <path d="M138 56 Q160 96 138 132 Q122 146 104 146 Q146 128 138 56 Z" fill="#e8aa88" opacity=".14"/>
-          </g>
-
-          <!-- obličej -->
-          <g id="face">
-            <ellipse cx="62" cy="122" rx="10" ry="6.5" fill="#ff8aa0" opacity=".45"/>
-            <ellipse cx="138" cy="122" rx="10" ry="6.5" fill="#ff8aa0" opacity=".45"/>
-            <path d="M70 92 Q80 86 90 91" fill="none" stroke="#4a2d18" stroke-width="2.6" stroke-linecap="round" id="brow-l"/>
-            <path d="M110 91 Q120 86 130 92" fill="none" stroke="#4a2d18" stroke-width="2.6" stroke-linecap="round" id="brow-r"/>
-            <g class="eyes">
-              <ellipse cx="80" cy="108" rx="8.5" ry="11" fill="#3a2a5c"/>
-              <ellipse cx="120" cy="108" rx="8.5" ry="11" fill="#3a2a5c"/>
-              <ellipse cx="80" cy="111" rx="6.2" ry="7.5" fill="#6a4fc4" opacity=".85"/>
-              <ellipse cx="120" cy="111" rx="6.2" ry="7.5" fill="#6a4fc4" opacity=".85"/>
-              <circle cx="77" cy="103" r="3.6" fill="#fff"/>
-              <circle cx="117" cy="103" r="3.6" fill="#fff"/>
-              <circle cx="84" cy="114.5" r="1.7" fill="#fff"/>
-              <circle cx="124" cy="114.5" r="1.7" fill="#fff"/>
-              <g id="lashes" style="display:none" stroke="#2a1a2a" stroke-width="2.2" stroke-linecap="round" fill="none">
-                <path d="M72 101 L66.5 97 M73.5 97 L69.5 91.5"/>
-                <path d="M128 101 L133.5 97 M126.5 97 L130.5 91.5"/>
-              </g>
-            </g>
-            <path d="M98 118 Q100 121.5 102 118" fill="none" stroke="#e0a07f" stroke-width="2" stroke-linecap="round"/>
-            <path d="M91 127 Q100 136 109 127" fill="none" stroke="#c4545f" stroke-width="2.8" stroke-linecap="round"/>
-          </g>
-
-          <!-- vlasy vpředu -->
-          <g id="hair-boy">
-            <path d="M96 38 Q90 22 106 20 Q116 26 108 38 Z" fill="#5b3a22"/>
-            <path d="M43 98 Q36 38 100 34 Q164 38 157 98 Q152 76 138 66 Q112 90 78 74 Q56 82 43 98 Z" fill="#5b3a22"/>
-            <path d="M60 58 Q80 42 104 44 M112 48 Q132 52 146 68" stroke="#8a5a34" stroke-width="3" fill="none" stroke-linecap="round"/>
-            <path d="M70 52 Q88 42 108 46" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".25"/>
-          </g>
-          <g id="hair-girl" style="display:none">
-            <path d="M43 98 Q36 38 100 34 Q164 38 157 98 Q150 80 140 70 Q122 90 100 70 Q78 90 60 70 Q50 82 43 98 Z" fill="#b8652f"/>
-            <path d="M58 58 Q78 42 100 42 M104 44 Q130 44 146 64 M80 60 Q90 52 100 52" stroke="#e39a55" stroke-width="3" fill="none" stroke-linecap="round"/>
-            <path d="M68 52 Q88 42 110 46" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".28"/>
-            <g transform="translate(136 50) rotate(-18)">
-              <path d="M0 0 L-17 -10 Q-20 0 -17 10 Z M0 0 L17 -10 Q20 0 17 10 Z" fill="#ff6fa3"/>
-              <circle r="4.6" fill="#ff3f86"/>
-            </g>
-          </g>
-
-          <!-- nápověda cíle -->
-          <circle id="hint" r="90" cx="100" cy="170"/>
-
-          <!-- oblečení (vrstvy se doplní z app.js) -->
-          <g id="layers"></g>
-        </svg>
-      </section>
-
-      <aside id="wardrobe-right" class="wardrobe" aria-label="Šatník vpravo"></aside>
+    <main id="stage" class="stage">
+      <!-- Postavička. Pevné pořadí vrstev odspodu nahoru:
+           vlasy vzadu → 1 tělo → 2 boty → 3 spodek → 4 vršek/šaty → 5 hlava+vlasy → 6 doplňky -->
+      <svg id="doll" viewBox="0 -12 200 412" preserveAspectRatio="xMidYMid meet" aria-label="Postavička">
+        <ellipse cx="100" cy="379" rx="64" ry="8" fill="#4a2f7a" opacity=".16"/>
+        <g id="L-back"></g>
+        <g id="L-body"></g>
+        <g id="L-shoes"></g>
+        <g id="L-bottom"></g>
+        <g id="L-top"></g>
+        <g id="L-head"></g>
+        <g id="L-acc"></g>
+        <circle id="hint" r="70" cx="100" cy="200"/>
+      </svg>
+      <div id="fx" aria-hidden="true"></div>
     </main>
+
+    <section id="drawer" class="drawer" aria-label="Šatník">
+      <nav id="tabs" class="tabs"></nav>
+      <div id="panel" class="panel"></div>
+      <div id="swatches" class="swatches"></div>
+    </section>
   </div>
 
+  <div id="flash" aria-hidden="true"></div>
   <div id="rotate" aria-hidden="true"><span>📱</span><small>Otoč telefon na výšku</small></div>
 
-  <script src="app.js"></script>
+  <script src="js/body.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
