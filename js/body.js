@@ -289,12 +289,11 @@
         back: (c) => `<path d="M100 20 Q64 -12 55 30 Q53 44 60 58 Q68 44 84 33Z" fill="${c}"/><path d="M100 20 Q136 -12 145 30 Q147 44 140 58 Q132 44 116 33Z" fill="${lo(c)}"/><path d="M100 24 Q80 2 100 -4 Q120 2 100 24Z" fill="${c}"/><path d="M62 30 Q60 52 66 66 M138 30 Q140 52 134 66" stroke="${BF.mix(c, 0.3)}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>`,
         front: (c) => capS(c) + `<ellipse cx="100" cy="22" rx="10" ry="4.8" fill="#ff7fb5"/><ellipse cx="97" cy="21" rx="4" ry="1.6" fill="#fff" opacity=".4"/>` + shine(c, 'M82 36 Q96 28 114 32') },
       { id: 'rumi', name: 'Rumi', hint: '#ff7fb5',
-        // zadní vrstva: hladká hmota vlasů za hlavou + silný cop ZA hlavou, tělem i rukou
-        back: (c) => `<path d="M72 56 Q66 18 100 16 Q134 18 128 56 Q131 70 123 80 Q100 90 77 80 Q69 70 72 56Z" fill="${BF.mix(c, -0.1)}"/>` +
+        // zadní vrstva: hmota vlasů jen nad ušima (nic pod tváře ani pod bradu) + cop ZA hlavou, tělem i rukou
+        back: (c) => `<path d="M72 58 Q66 18 100 16 Q134 18 128 58 Q122 52 100 50 Q78 52 72 58Z" fill="${BF.mix(c, -0.1)}"/>` +
           plait(c, [[108, 34], [142, 28], [153, 100], [134, 146]], 21, 17, 5.5, 0.82),
-        // přední vrstva: jen hladce stažené vlasy kolem čela a spánků
-        front: (c) => `<path d="M72 60 Q67 20 100 17 Q133 20 128 60 Q127 50 120 44 Q110 38 100 38 Q90 38 80 44 Q73 50 72 60Z" fill="${c}"/>` +
-          `<path d="M72 60 Q72 70 76 76 Q79 66 80 54Z M128 60 Q128 70 124 76 Q121 66 120 54Z" fill="${c}"/>` +
+        // přední vrstva: hladce stažené vlasy na čele a po stranách nad ušima
+        front: (c) => `<path d="M72 58 Q67 20 100 17 Q133 20 128 58 Q127 50 120 44 Q110 38 100 38 Q90 38 80 44 Q73 50 72 58Z" fill="${c}"/>` +
           shine(c, 'M80 34 Q96 24 118 30') + `<path d="M100 18 Q99 28 100 38" stroke="${BF.mix(c, -0.25)}" stroke-width="1.3" fill="none" opacity=".6"/>` },
       { id: 'mira', name: 'Mira', hint: '#c4162f',
         back: (c) => `<path d="M70 56 Q62 14 100 14 Q138 14 130 56 Q146 100 142 140 Q120 150 100 144 Q80 150 58 140 Q54 100 70 56Z" fill="${c}"/>`,

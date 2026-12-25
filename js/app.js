@@ -22,7 +22,7 @@
     tab: 'tops', sel: null, scene: 'pink', sound: true,
   };
 
-  const doll = $('#doll'), hint = $('#hint'), gBack = $('#L-back'), gBody = $('#L-body'), gShoes = $('#L-shoes'),
+  const doll = $('#doll'), hint = $('#hint'), gBack = $('#L-back'), gBody = $('#L-body'), gTat = $('#L-tat'), gShoes = $('#L-shoes'),
     gBottom = $('#L-bottom'), gTop = $('#L-top'), gHead = $('#L-head'), gAcc = $('#L-acc'), gAccH = $('#L-acch');
 
   /* ---------- chibi proporce: hlava větší, tělo svisle stlačené ---------- */
@@ -33,7 +33,7 @@
   $('#G-body').setAttribute('transform', `translate(0 ${BP * (1 - K)}) scale(1 ${K})`);
   $('#G-abody').setAttribute('transform', $('#G-body').getAttribute('transform'));
   const HEAD_SLOTS = ['glasses', 'hat', 'hairacc'];
-  const isHeadItem = (it) => HEAD_SLOTS.includes(it.slot);
+  const isHeadItem = (it) => HEAD_SLOTS.includes(it.slot) || !!it.head;
   const mapPt = (it, x, y) => (isHeadItem(it) ? [HP[0] + (x - HP[0]) * HS, HP[1] + (y - HP[1]) * HS] : [x, BP + (y - BP) * K]);
   const svgBox = (it) => { // obdélník kusu v souřadnicích SVG (po chibi transformaci)
     const b = boxCache[it.id + state.skin], p0 = mapPt(it, b[0], b[1]), p1 = mapPt(it, b[0] + b[2], b[1] + b[3]);
@@ -97,10 +97,12 @@
     const pick = (slots) => slots.map((s) => eq[s]).filter(Boolean);
     gBack.innerHTML = style.back(hs.color);                                   // vlasy vzadu
     gBody.innerHTML = BF.body(g, state.skin);                                 // 1) tělo + sportovní set
+    const tat = byId[eq.tattoo], tc = tat && colorOf(tat);
+    gTat.innerHTML = tat ? `<g class="lyr" data-id="${tat.id}">${tat.body(tc, geo, 'tb')}</g>` : '';  // 1b) tetování (na kůži, pod oblečením)
     gShoes.innerHTML = layer(pick(['shoes']));                                // 2) boty
     gBottom.innerHTML = dressOn ? '' : layer(pick(['bottom']));               // 3) spodní díl
     gTop.innerHTML = layer(pick(dressOn ? ['dress', 'outer'] : ['top', 'outer'])); // 4) vršek / šaty
-    gHead.innerHTML = BF.head(g, state.skin, state.eye, hs.color) + style.front(hs.color); // 5) hlava + vlasy
+    gHead.innerHTML = BF.head(g, state.skin, state.eye, hs.color) + (tat && tat.face ? `<g class="lyr" data-id="${tat.id}">${tat.face(tc, geo, 'tf')}</g>` : '') + style.front(hs.color); // 5) hlava + vlasy
     gAcc.innerHTML = layer(pick(['necklace', 'bag', 'watch', 'hand']));       // 6) doplňky (tělo)
     gAccH.innerHTML = layer(pick(['glasses', 'hairacc', 'hat']));               //    doplňky (hlava)
     if (popId) {
