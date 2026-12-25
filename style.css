@@ -1,0 +1,187 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  color: #5b4a6b;
+  background: #ffeaf3;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  background:
+    radial-gradient(circle at 12% 14%, #fff3b8 0 11%, transparent 12%),
+    radial-gradient(circle at 90% 22%, #c9ecff 0 14%, transparent 15%),
+    radial-gradient(circle at 80% 88%, #ffd3e6 0 16%, transparent 17%),
+    radial-gradient(circle at 8% 80%, #d8f5d0 0 15%, transparent 16%),
+    linear-gradient(160deg, #fff0f6 0%, #eef6ff 55%, #f4ffec 100%);
+}
+
+#app {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* ---------- horní lišta ---------- */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 4px;
+}
+.switch { display: flex; gap: 8px; flex: 1; }
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.gbtn, .rbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 26px;
+  font-weight: 700;
+  font-size: 1rem;
+  background: #fff;
+  box-shadow: 0 3px 0 #e4d6ee, 0 6px 12px rgba(120, 90, 160, .12);
+  transition: transform .12s, background .2s;
+}
+.gbtn { flex: 1; max-width: 140px; }
+.gbtn .ico, .rbtn .ico { font-size: 1.6rem; line-height: 1; }
+.gbtn[aria-pressed="true"] { background: #ffd4e5; transform: translateY(2px); box-shadow: 0 1px 0 #e9a9c6; }
+#btn-boy[aria-pressed="true"] { background: #c9e6ff; box-shadow: 0 1px 0 #93c3ec; }
+.rbtn { background: #fff3c4; }
+.gbtn:active, .rbtn:active { transform: translateY(3px) scale(.97); }
+
+/* ---------- herní plocha ---------- */
+.play {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(64px, 19vw, 92px) 1fr clamp(64px, 19vw, 92px);
+  gap: 4px;
+  padding: 4px 6px 8px;
+}
+
+.wardrobe {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px 0;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .45);
+}
+
+.cell {
+  width: 100%;
+  max-width: 78px;
+  aspect-ratio: 1;
+  max-height: 22dvh;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 3px 0 #eadff2, 0 5px 10px rgba(120, 90, 160, .12);
+  touch-action: none;
+  cursor: grab;
+}
+.cell svg { width: 100%; height: 100%; overflow: visible; pointer-events: none; touch-action: none; }
+.cell.used { background: rgba(255, 255, 255, .35); box-shadow: none; }
+.cell.used svg, .cell.dragging svg { opacity: .18; filter: grayscale(1); }
+.cell.used { cursor: default; }
+
+.stage {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  touch-action: none;
+}
+#doll {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: visible;
+}
+
+#hint {
+  fill: rgba(255, 255, 255, .0);
+  stroke: #ff8fb8;
+  stroke-width: 2.5;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity .15s, fill .15s;
+  pointer-events: none;
+}
+#hint.show { opacity: .5; }
+#hint.near { opacity: 1; fill: rgba(255, 143, 184, .16); }
+
+.layer { opacity: 0; pointer-events: none; transition: opacity .18s; touch-action: none; }
+.layer.on { opacity: 1; pointer-events: auto; cursor: grab; }
+
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+#body { animation: bob 3.2s ease-in-out infinite; transform-origin: 100px 330px; }
+@keyframes bob { 50% { transform: scale(1, 1.01); } }
+
+/* ---------- přetahovaný kus ---------- */
+.fly {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  touch-action: none;
+  filter: drop-shadow(0 8px 8px rgba(80, 50, 120, .28));
+}
+.fly svg { width: 100%; height: 100%; overflow: visible; }
+.fly.snap {
+  transition: left .24s cubic-bezier(.3, 1.4, .5, 1), top .24s cubic-bezier(.3, 1.4, .5, 1),
+              width .24s ease, height .24s ease, filter .24s;
+  filter: none;
+}
+.fly.back {
+  transition: left .28s ease-out, top .28s ease-out, width .28s ease-out, height .28s ease-out, filter .28s;
+  filter: none;
+}
+
+/* ---------- jen na výšku ---------- */
+#rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #ffeaf3;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+  font-weight: 700;
+}
+#rotate span { font-size: 4rem; display: block; animation: tilt 1.6s ease-in-out infinite; }
+@keyframes tilt { 50% { transform: rotate(-90deg); } }
+@media (orientation: landscape) and (max-height: 600px) {
+  #rotate { display: grid; }
+}

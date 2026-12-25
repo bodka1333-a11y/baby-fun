@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#ffe9f1">
+  <title>Baby fun</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="bar">
+      <div class="switch" role="group" aria-label="Kluk nebo holka">
+        <button id="btn-boy" class="gbtn" aria-label="Kluk" aria-pressed="true"><span class="ico">👦</span><span>Kluk</span></button>
+        <button id="btn-girl" class="gbtn" aria-label="Holka" aria-pressed="false"><span class="ico">👧</span><span>Holka</span></button>
+      </div>
+      <button id="btn-reset" class="rbtn" aria-label="Reset – svléknout"><span class="ico">🧺</span><span>Reset</span></button>
+    </header>
+
+    <main class="play">
+      <aside id="wardrobe-left" class="wardrobe" aria-label="Šatník vlevo"></aside>
+
+      <section id="stage" class="stage">
+        <svg id="doll" viewBox="0 0 200 340" preserveAspectRatio="xMidYMid meet" aria-label="Panenka">
+          <ellipse cx="100" cy="332" rx="62" ry="6" fill="#000" opacity=".08"/>
+
+          <!-- tělo -->
+          <g id="body">
+            <!-- ruce -->
+            <line x1="62" y1="166" x2="36" y2="226" stroke="#ffd9bd" stroke-width="19" stroke-linecap="round"/>
+            <line x1="138" y1="166" x2="164" y2="226" stroke="#ffd9bd" stroke-width="19" stroke-linecap="round"/>
+            <circle cx="35" cy="230" r="11" fill="#ffd9bd"/>
+            <circle cx="165" cy="230" r="11" fill="#ffd9bd"/>
+            <!-- nohy -->
+            <rect x="68" y="235" width="29" height="72" rx="14" fill="#ffd9bd"/>
+            <rect x="103" y="235" width="29" height="72" rx="14" fill="#ffd9bd"/>
+            <ellipse cx="82" cy="308" rx="17" ry="9" fill="#ffd9bd"/>
+            <ellipse cx="118" cy="308" rx="17" ry="9" fill="#ffd9bd"/>
+            <!-- trup -->
+            <rect x="60" y="140" width="80" height="112" rx="36" fill="#ffe3cc"/>
+            <!-- plenka -->
+            <path d="M58 222 Q100 236 142 222 L145 256 Q128 274 100 264 Q72 274 55 256 Z" fill="#fff" stroke="#e3e3ee" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="70" cy="232" r="3" fill="#cfd8ff"/><circle cx="130" cy="232" r="3" fill="#cfd8ff"/>
+            <!-- hlava -->
+            <circle cx="52" cy="88" r="10" fill="#ffd9bd"/>
+            <circle cx="148" cy="88" r="10" fill="#ffd9bd"/>
+            <circle cx="100" cy="82" r="50" fill="#ffe3cc"/>
+            <!-- obličej -->
+            <g class="eyes">
+              <ellipse cx="82" cy="86" rx="5.5" ry="7" fill="#3a2d3f"/>
+              <ellipse cx="118" cy="86" rx="5.5" ry="7" fill="#3a2d3f"/>
+              <circle cx="84" cy="83" r="2" fill="#fff"/><circle cx="120" cy="83" r="2" fill="#fff"/>
+            </g>
+            <ellipse cx="68" cy="102" rx="9" ry="6" fill="#ffb3b8" opacity=".7"/>
+            <ellipse cx="132" cy="102" rx="9" ry="6" fill="#ffb3b8" opacity=".7"/>
+            <path id="smile" d="M90 102 Q100 112 110 102" fill="none" stroke="#c4585f" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- vlásky -->
+          <g id="hair-boy">
+            <path d="M54 72 Q58 36 100 34 Q142 36 146 72 Q126 54 100 54 Q74 54 54 72 Z" fill="#a8723f"/>
+            <path d="M100 36 Q86 20 100 14 Q114 18 104 34" fill="none" stroke="#a8723f" stroke-width="7" stroke-linecap="round"/>
+          </g>
+          <g id="hair-girl" style="display:none">
+            <path d="M54 72 Q58 36 100 34 Q142 36 146 72 Q126 54 100 54 Q74 54 54 72 Z" fill="#c98a4b"/>
+            <circle cx="52" cy="58" r="13" fill="#c98a4b"/>
+            <circle cx="148" cy="58" r="13" fill="#c98a4b"/>
+            <path d="M58 60 l-9 -7 v14 z M142 60 l9 -7 v14 z" fill="#ff7aa8"/>
+            <circle cx="56" cy="60" r="3.5" fill="#ff4f8b"/><circle cx="144" cy="60" r="3.5" fill="#ff4f8b"/>
+            <path d="M100 36 q-8 -12 2 -16 q10 4 -2 16" fill="#ff7aa8"/>
+          </g>
+
+          <!-- nápověda cíle -->
+          <circle id="hint" r="100" cx="100" cy="170"/>
+
+          <!-- oblečení (vrstvy se doplní z app.js) -->
+          <g id="layers"></g>
+        </svg>
+      </section>
+
+      <aside id="wardrobe-right" class="wardrobe" aria-label="Šatník vpravo"></aside>
+    </main>
+  </div>
+
+  <div id="rotate" aria-hidden="true"><span>📱</span><small>Otoč telefon na výšku</small></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
