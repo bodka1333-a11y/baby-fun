@@ -388,7 +388,12 @@
         hs.hinted[v] = true;
       }
       else if (k === 'hcolor') { hs.color = v; hs.userColor = true; }
-      render(); beep([700]); buildLook(); return;
+      render(); beep([700]);
+      // jen přepnout aktivní stav – seznam se nepřekresluje, takže se nevrací scroll na začátek
+      const hsN = state.hair[state.gender];
+      const cur = { skin: state.skin, eye: state.eye, style: hsN.style, hcolor: hsN.color };
+      panel.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', cur[x.dataset.k] === x.dataset.v));
+      return;
     }
     const s = e.target.closest('.scene');
     if (s) { setScene(s.dataset.id); beep([600, 760]); buildBg(); }

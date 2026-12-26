@@ -233,35 +233,31 @@
     return b + `<path d="M${r1(x - rx * 0.7)} ${r1(y + ry)} Q${r1(x)} ${r1(y + ry + 11)} ${r1(x + rx * 0.7)} ${r1(y + ry)}Z" fill="${c}"/><rect x="${r1(x - rx)}" y="${r1(y + ry - 1)}" width="${rx * 2}" height="4" rx="2" fill="${tie}"/>`;
   };
 
-  // plynulý cop z propletených šikmých pramenů podél Bézierovy křivky (špička zúžená, žlutá gumička)
-  const plait = (c, P, n, w0, w1, band) => {
+  // plynulý zúžený cop: jedna měkká stuha + šikmé pletené chevrony (žádné kuličky), špička a gumička
+  const plait = (c, P, n, w0, w1, band, bandCol = '#ffd23f') => {
     const B = (t) => { const u = 1 - t; return [0, 1].map((i) => u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]); };
     const T = (t) => { const a = B(Math.max(0, t - 0.01)), b = B(Math.min(1, t + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
-    const hi = BF.mix(c, 0.2), dk = BF.mix(c, -0.24), W = (t) => w0 + (w1 - w0) * t;
-    // podklad: zúžená stuha podél osy copu
+    const hi = BF.mix(c, 0.24), dk = BF.mix(c, -0.26), W = (t) => w0 + (w1 - w0) * t;
     const Lr = [], Rr = [];
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12, [x, y] = B(t), th = T(t), h = W(t) / 2;
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14, [x, y] = B(t), th = T(t), h = W(t) / 2;
       Lr.push([x - Math.sin(th) * h, y + Math.cos(th) * h]); Rr.push([x + Math.sin(th) * h, y - Math.cos(th) * h]);
     }
-    let o = `<path d="${curve(Lr, false, 'M')} ${curve(Rr.slice().reverse(), false, 'L')}Z" fill="${dk}"/>`;
-    // propletené šikmé prameny (krátké, překrývající se, uvnitř stuhy)
+    const [ex, ey] = B(1), th1 = T(1), hw = w1 / 2, tl = Math.max(10, w1 * 1.7);
+    const tip = `L${r1(ex + Math.cos(th1) * tl)} ${r1(ey + Math.sin(th1) * tl)} L${r1(Rr[14][0])} ${r1(Rr[14][1])}`;
+    let o = `<path d="${curve(Lr, false, 'M')} ${tip} ${curve(Rr.slice().reverse(), false, 'L').replace(/^L[^C]*/, '')}Z" fill="${c}" stroke="${dk}" stroke-width=".8" stroke-linejoin="round"/>`;
     for (let i = 0; i < n; i++) {
-      const t = i / (n - 1) * 0.97, w = W(t), [x, y] = B(t), th = T(t), side = i % 2 ? 1 : -1;
-      const nx = -Math.sin(th), ny = Math.cos(th), off = w * 0.2 * side, cx = x + nx * off, cy = y + ny * off;
-      o += `<ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(w * 0.56)}" ry="${r1(w * 0.25)}" transform="rotate(${r1((th * 180) / Math.PI + 90 + side * 34)} ${r1(cx)} ${r1(cy)})" fill="${i % 2 ? c : hi}" stroke="${dk}" stroke-width=".6"/>`;
+      const t = 0.03 + (i / n) * 0.94, [x, y] = B(t), th = T(t), h = W(t) * 0.46, nx = -Math.sin(th), ny = Math.cos(th), tx = Math.cos(th), ty = Math.sin(th);
+      const chev = (k, col, sw, op) => { const cx = x + tx * k, cy = y + ty * k; return `<path d="M${r1(cx - nx * h)} ${r1(cy - ny * h)} Q${r1(cx + tx * h * 1.15)} ${r1(cy + ty * h * 1.15)} ${r1(cx + nx * h)} ${r1(cy + ny * h)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}"/>`; };
+      o += chev(0, dk, 1.5, 0.7) + chev(W(t) * 0.22, hi, 1.1, 0.75);
     }
-    // špička
-    const [ex, ey] = B(1), th1 = T(1), hw = w1 / 2;
-    o += `<path d="M${r1(ex - Math.sin(th1) * hw)} ${r1(ey + Math.cos(th1) * hw)} Q${r1(ex + Math.cos(th1) * 6)} ${r1(ey + Math.sin(th1) * 6)} ${r1(ex + Math.cos(th1) * 13)} ${r1(ey + Math.sin(th1) * 13)} Q${r1(ex + Math.cos(th1) * 6)} ${r1(ey + Math.sin(th1) * 6)} ${r1(ex + Math.sin(th1) * hw)} ${r1(ey - Math.cos(th1) * hw)}Z" fill="${c}" stroke="${dk}" stroke-width=".6" stroke-linejoin="round"/>`;
-    // gumička
-    const bandT = band, [bx, by] = B(bandT), bt = T(bandT), bw = w0 + (w1 - w0) * bandT;
-    o += `<ellipse cx="${r1(bx)}" cy="${r1(by)}" rx="${r1(bw * 0.62)}" ry="2.6" transform="rotate(${r1((bt * 180) / Math.PI + 90)} ${r1(bx)} ${r1(by)})" fill="#ffd23f" stroke="#d9a400" stroke-width=".6"/>`;
+    const [bx, by] = B(band), bt = T(band), bw = W(band);
+    o += `<ellipse cx="${r1(bx)}" cy="${r1(by)}" rx="${r1(bw * 0.58)}" ry="2.3" transform="rotate(${r1((bt * 180) / Math.PI + 90)} ${r1(bx)} ${r1(by)})" fill="${bandCol}" stroke="${BF.mix(bandCol, -0.25)}" stroke-width=".6"/>`;
     return o;
   };
   const capS = (c) => `<path d="M72 56 Q68 20 100 17 Q132 20 128 56 Q124 40 100 38 Q76 40 72 56Z" fill="${c}"/>`;
-  const napeBack = (c) => `<path d="M72 56 Q66 18 100 16 Q134 18 128 56 Q130 74 124 84 L76 84 Q70 74 72 56Z" fill="${c}"/>`;
-  const bangs = (c) => `<path d="M72 58 Q66 20 100 17 Q134 20 128 58 Q125 44 114 38 Q104 49 86 44 Q76 48 72 58Z" fill="${c}"/>`;
+  const napeBack = (c) => `<path d="M72 56 Q66 18 100 16 Q134 18 128 56 Q122 52 100 50 Q78 52 72 56Z" fill="${c}"/>`;
+  const bangs = (c) => `<path d="M72 54 Q66 20 100 17 Q134 20 128 54 Q124 44 114 38 Q104 49 86 44 Q76 46 72 54Z" fill="${c}"/>`;
   const bun = (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/><path d="M${cx - r * 0.6} ${cy - r * 0.2} Q${cx} ${cy - r * 0.95} ${cx + r * 0.6} ${cy - r * 0.1} Q${cx + r * 0.5} ${cy + r * 0.6} ${cx - r * 0.1} ${cy + r * 0.5}" stroke="${lo(c)}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="${cx - r * 0.35}" cy="${cy - r * 0.45}" r="${r * 0.22}" fill="#fff" opacity=".3"/>`;
 
   BF.HAIR = {
@@ -276,26 +272,24 @@
         back: (c) => `<path d="M71 56 Q64 14 100 13 Q136 14 129 56 Q138 86 130 100 Q112 106 100 100 Q88 106 70 100 Q62 86 71 56Z" fill="${c}"/>`,
         front: (c) => `<path d="M72 60 Q66 18 100 16 Q134 18 128 60 Q128 46 100 41 Q72 46 72 60Z" fill="${c}"/><path d="M70 62 Q64 84 70 98 Q78 98 80 88 Q74 80 78 62Z M130 62 Q136 84 130 98 Q122 98 120 88 Q126 80 122 62Z" fill="${c}"/><path d="M82 32 Q100 24 118 32 M78 48 Q100 42 122 48" stroke="${BF.mix(c, 0.3)}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>` },
       { id: 'braids', name: 'Copánky',
-        back: (c) => `<path d="M72 56 Q68 18 100 16 Q132 18 128 56 Q130 74 124 84 L76 84 Q70 74 72 56Z" fill="${c}"/>`,
-        front: (c) => {
-          let b = `<path d="M72 58 Q66 20 100 17 Q134 20 128 58 Q125 44 114 38 Q104 49 86 44 Q76 48 72 58Z" fill="${c}"/><path d="M80 34 Q96 22 118 30" stroke="${BF.mix(c, 0.3)}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/>`;
-          for (const d of [-1, 1]) {
-            for (let i = 0; i < 9; i++) {
-              const t = i / 8, x = 100 + d * (28 - 4 * t + 3 * Math.sin(t * 3)), y = 64 + t * 46;
-              b += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="6.4" ry="5.2" fill="${i % 2 ? BF.mix(c, -0.14) : c}" transform="rotate(${d * (i % 2 ? 24 : -24)} ${r1(x)} ${r1(y)})"/>`;
-            }
-            const ex = 100 + d * 26, ey = 114;
-            b += `<path d="M${ex - 6} ${ey} L${ex + 6} ${ey + 3} L${ex + 6} ${ey - 5} L${ex - 6} ${ey - 2}Z" fill="#ff6fa3"/><circle cx="${ex}" cy="${ey}" r="2.6" fill="#ff3f86"/>`;
-            b += `<path d="M${ex - 3} ${ey + 3} Q${ex - 5} ${ey + 8} ${ex - 3} ${ey + 12}" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-          }
-          return b;
-        } },
+        back: (c) => napeBack(c) + [-1, 1].map((d) => plait(c, [[100 + d * 23, 56], [100 + d * 42, 72], [100 + d * 45, 106], [100 + d * 34, 140]].map(([x, y]) => [x, y]), 11, 14, 8.5, 0.8, '#ff6fa3')).join(''),
+        front: (c) => bangs(c) + shine(c, 'M80 34 Q96 22 118 30') },
       { id: 'curly', name: 'Kudrnaté',
-        back: (c) => [[62, 50, 12], [58, 68, 12.5], [64, 87, 11.5], [138, 50, 12], [142, 68, 12.5], [136, 87, 11.5], [74, 28, 12], [100, 18, 13], [126, 28, 12], [88, 20, 12], [112, 20, 12]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? lo(c) : c}"/>`).join(''),
-        front: (c) => capS(c) + [[78, 32, 9], [92, 26, 9], [108, 26, 9], [122, 32, 9], [70, 46, 8], [130, 46, 8], [86, 40, 7], [100, 38, 7.5], [114, 40, 7]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? lo(c) : c}"/>`).join('') + shine(c, 'M80 26 Q94 18 112 22') },
+        // jeden měkce zvlněný obrys kolem hlavy (žádné samostatné koule)
+        back: (c) => {
+          const pts = []; const N = 24;
+          for (let i = 0; i < N; i++) {
+            const a = (i / N) * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a), w = 1 + 0.075 * Math.sin(i * 2.4 + 0.6);
+            pts.push([100 + (cs < 0 ? 38.5 : 37) * w * sn, 52 - (cs < 0 ? 43 : 40) * w * cs + (cs < 0 ? 3 : 0)]);
+          }
+          return `<path d="${curve(pts, true)}" fill="${lo(c)}"/>`;
+        },
+        front: (c) => `<path d="M71 58 Q64 18 100 14 Q136 18 129 58 Q127 47 121 43 Q115 51 107 42 Q100 51 93 42 Q85 51 79 43 Q73 47 71 58Z" fill="${c}"/>` +
+          `<path d="M78 30 Q88 22 98 28 Q108 20 122 30" stroke="${lo(c)}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".7"/>` +
+          `<path d="M72 44 Q80 32 92 36 M128 44 Q120 32 108 36" stroke="${lo(c)}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"/>` + shine(c, 'M80 24 Q96 14 116 22') },
       { id: 'braid1', name: 'Cop',
-        back: napeBack,
-        front: (c) => bangs(c) + shine(c, 'M80 34 Q96 22 118 30') + chain(c, qpath([124, 64], [140, 96], [120, 132], 10), 6, 5.2, '#ff7fb5') },
+        back: (c) => napeBack(c) + plait(c, [[122, 58], [147, 72], [153, 110], [138, 150]], 15, 16, 8.5, 0.82),
+        front: (c) => bangs(c) + shine(c, 'M80 34 Q96 22 118 30') },
       { id: 'bun', name: 'Drdol',
         back: () => '',
         front: (c) => bun(100, 13, 13.5, c) + capS(c) + `<rect x="91" y="21" width="18" height="4.4" rx="2.2" fill="#ff7fb5"/>` + shine(c, 'M80 36 Q94 26 112 30') + `<path d="M73 56 Q72 70 76 80 M127 56 Q128 70 124 80" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>` },
@@ -314,7 +308,15 @@
         front: (c) => `<path d="M100 17 Q68 18 70 60 Q71 84 62 108 Q58 126 62 140 Q74 142 79 126 Q82 96 83 66 Q90 42 100 38 Q110 42 117 66 Q118 96 121 126 Q126 142 138 140 Q142 126 138 108 Q129 84 130 60 Q132 18 100 17Z" fill="${c}"/><path d="M100 17 L100 38" stroke="${lo(c)}" stroke-width="1.6"/>` + shine(c, 'M78 40 Q72 70 70 100') + shine(c, 'M122 40 Q128 70 130 100') + shine(c, 'M84 26 Q98 20 104 24') },
       { id: 'zoey', name: 'Zoey', hint: '#2f4fd6',
         back: () => '',
-        front: (c) => bun(72, 24, 12.5, c) + bun(128, 24, 12.5, c) + capS(c) + `<path d="M100 17 V38" stroke="${lo(c)}" stroke-width="1.6"/>` + shine(c, 'M80 36 Q94 26 112 30') + `<rect x="64" y="30" width="16" height="3.6" rx="1.8" transform="rotate(-18 72 31)" fill="#ffd23f"/><rect x="120" y="30" width="16" height="3.6" rx="1.8" transform="rotate(18 128 31)" fill="#ffd23f"/>` },
+        // menší hladké drdůlky na bocích temene, měkká ofina a dva jemné prameny u tváře
+        front: (c) => [-1, 1].map((d) => {
+          const x = 100 + d * 25, y = 23;
+          return `<path d="M${x - d * 9} ${y + 6} Q${x - d * 11} ${y - 8} ${x} ${y - 9} Q${x + d * 11} ${y - 7} ${x + d * 9} ${y + 3} Q${x + d * 6} ${y + 10} ${x - d * 2} ${y + 9}Z" fill="${c}"/>` +
+            `<path d="M${x - d * 5} ${y + 2} Q${x} ${y - 5} ${x + d * 5} ${y} Q${x + d * 3} ${y + 5} ${x - d * 2} ${y + 4}" stroke="${lo(c)}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".7"/>` +
+            `<path d="M${x - d * 3} ${y - 6} Q${x + d * 3} ${y - 8} ${x + d * 6} ${y - 4}" stroke="${BF.mix(c, 0.35)}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8"/>` +
+            `<path d="M${x - d * 8} ${y + 8.5} Q${x} ${y + 12} ${x + d * 8} ${y + 7}" stroke="#ffd86b" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".9"/>`;
+        }).join('') + bangs(c) + shine(c, 'M82 34 Q96 24 116 29') +
+          [-1, 1].map((d) => `<path d="M${100 + d * 26} 46 Q${100 + d * 27.4} 58 ${100 + d * 25.2} 71 Q${100 + d * 24.4} 58 ${100 + d * 24.2} 48Z" fill="${c}"/>`).join('') },
     ],
     boy: [
       { id: 'quiff', name: 'Patka',
@@ -329,9 +331,14 @@
       { id: 'curly', name: 'Kudrnaté',
         back: () => '',
         front: (c) => {
-          const cs = [[76, 40], [84, 26], [98, 20], [112, 24], [123, 36], [126, 50], [74, 52], [92, 32], [108, 30]];
-          return `<path d="M73 52 Q70 24 100 21 Q130 24 127 52 Q126 40 100 37 Q74 40 73 52Z" fill="${c}"/>` +
-            cs.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i > 6 ? 7 : 9}" fill="${i % 2 ? BF.mix(c, -0.1) : c}"/>`).join('') +
+          const pts = []; const N = 20;
+          for (let i = 0; i < N; i++) {
+            const a = (i / N) * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a), w = 1 + 0.06 * Math.sin(i * 2.6 + 0.4);
+            if (cs < -0.02) continue;
+            pts.push([100 + 30.5 * w * sn, 52 - 36 * w * cs]);
+          }
+          return `<path d="${curve(pts, false, 'M')} L128 54 Q127 46 120 42 Q114 51 106 41 Q98 51 90 42 Q82 50 77 44 Q73 48 72 54Z" fill="${c}"/>` +
+            `<path d="M80 30 Q90 24 100 29 Q110 22 122 30" stroke="${BF.mix(c, -0.18)}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".6"/>` +
             `<path d="M84 22 Q96 14 112 20" stroke="${BF.mix(c, 0.32)}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`;
         } },
     ],
