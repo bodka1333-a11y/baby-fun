@@ -274,11 +274,12 @@
   }
 
   /* ---------- jemný náznak posunu (fade na okrajích přetékajících řádků) ---------- */
-  const FADE_SEL = '.tabs, .panel, .swlist, .lopts';
+  const FADE_SEL = '.tabs, .panel, .swlist, .lopts:not(.fixed)';
   function fadeUpdate(el) {
     if (!el || !el.matches || !el.matches(FADE_SEL)) return;
-    el.classList.toggle('fade-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
-    el.classList.toggle('fade-l', el.scrollLeft > 2);
+    const w = el.parentElement; if (!w || !w.classList.contains('fw')) return;
+    w.classList.toggle('fade-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    w.classList.toggle('fade-l', el.scrollLeft > 2);
   }
   const fadeAll = () => requestAnimationFrame(() => document.querySelectorAll(FADE_SEL).forEach(fadeUpdate));
   document.addEventListener('scroll', (e) => fadeUpdate(e.target), true);
@@ -341,8 +342,8 @@
     if (!it || !items.includes(it)) it = items.find(isEq) || items[0];
     if (!it) return;
     swEl.dataset.id = it.id;
-    swEl.innerHTML = `<span class="swname" title="${it.name}">${it.name}</span><div class="swlist">` + it.pal.map((c, i) =>
-      `<button class="swatch${(state.col[it.id] || 0) === i ? ' on' : ''}" data-i="${i}" style="--c:${c}" aria-label="Barva ${i + 1}"></button>`).join('') + '</div>' +
+    swEl.innerHTML = `<span class="swname" title="${it.name}">${it.name}</span><div class="fw" style="flex:1;min-width:0"><div class="swlist">` + it.pal.map((c, i) =>
+      `<button class="swatch${(state.col[it.id] || 0) === i ? ' on' : ''}" data-i="${i}" style="--c:${c}" aria-label="Barva ${i + 1}"></button>`).join('') + '</div><i class="edge l"></i><i class="edge r"></i></div>' +
       (isEq(it) ? `<button class="swoff" aria-label="Svléknout: ${it.name}" title="Svléknout">✕</button>` : '');
   }
   swEl.addEventListener('click', (e) => {
@@ -357,15 +358,15 @@
     refreshDrawer(false);
   });
 
-  const swRow = (title, key, list, cur) => `<div class="lrow"><span class="ltitle">${title}</span><div class="lopts">${list.map((c, i) =>
-    `<button class="dot${c === cur ? ' on' : ''}" data-k="${key}" data-v="${c}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div></div>`;
+  const swRow = (title, key, list, cur) => `<div class="lrow"><span class="ltitle">${title}</span><div class="fw"><div class="lopts">${list.map((c, i) =>
+    `<button class="dot${c === cur ? ' on' : ''}" data-k="${key}" data-v="${c}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div><i class="edge l"></i><i class="edge r"></i></div></div>`;
   function buildLook() {
     const g = state.gender, hs = state.hair[g];
     panel.className = 'panel look';
     const grp = (title, key, list, cur) => `<span class="ltitle">${title}</span><div class="lopts fixed">${list.map((c, i) =>
       `<button class="dot${c === cur ? ' on' : ''}" data-k="${key}" data-v="${c}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
     panel.innerHTML = `<div class="lrow dual">${grp('Pleť', 'skin', SKINS, state.skin)}${grp('Oči', 'eye', EYES, state.eye)}</div>` +
-      `<div class="lrow"><span class="ltitle">Účes</span><div class="lopts">${BF.HAIR[g].map((h) => `<button class="chip${h.id === hs.style ? ' on' : ''}" data-k="style" data-v="${h.id}">${h.name}</button>`).join('')}</div></div>` +
+      `<div class="lrow"><span class="ltitle">Účes</span><div class="fw"><div class="lopts">${BF.HAIR[g].map((h) => `<button class="chip${h.id === hs.style ? ' on' : ''}" data-k="style" data-v="${h.id}">${h.name}</button>`).join('')}</div><i class="edge l"></i><i class="edge r"></i></div></div>` +
       swRow('Vlasy', 'hcolor', HAIRC[g], hs.color);
   }
   panel.addEventListener('click', (e) => {
@@ -455,8 +456,8 @@
     cv.width = Math.round(st.width * k); cv.height = Math.round(st.height * k);
     const ctx = cv.getContext('2d');
     const bg = $('#bg svg').cloneNode(true);
-    bg.setAttribute('width', window.innerWidth * k); bg.setAttribute('height', window.innerHeight * k);
-    ctx.drawImage(await svgToImage(bg), -st.left * k, -st.top * k);
+    const bgr = $('#bg').getBoundingClientRect(); bg.setAttribute('width', bgr.width * k); bg.setAttribute('height', bgr.height * k);
+    ctx.drawImage(await svgToImage(bg), (bgr.left - st.left) * k, (bgr.top - st.top) * k);
     const d = doll.cloneNode(true);
     d.querySelector('#hint') && d.querySelector('#hint').remove();
     // stín pod postavou (CSS drop-shadow se do samostatného SVG nepřenese) – obalíme obsah SVG filtrem
@@ -479,6 +480,20 @@
     beep([880, 1175, 1568]);
   }
   $('#btn-photo').addEventListener('click', () => photo().catch(() => toast('Foto se nepodařilo uložit 😕 Zkus to prosím ještě jednou.', 3500)));
+
+  /* ---------- výška aplikace = skutečná viditelná plocha (iOS Safari: skrývání/zobrazení lišty) ---------- */
+  // position: fixed + inset: 0 na kořeni drží na iOS po změně lišty staré hit-boxy (kreslí se níž, než kam se dá ťuknout)
+  function fitViewport() {
+    const vv = window.visualViewport, h = Math.round(vv ? vv.height : window.innerHeight);
+    document.documentElement.style.setProperty('--app-h', h + 'px');
+    if (window.scrollX || window.scrollY || (vv && (vv.offsetTop || vv.offsetLeft))) window.scrollTo(0, 0);
+    fadeAll();
+  }
+  fitViewport();
+  ['resize', 'orientationchange', 'pageshow', 'focus'].forEach((t) => window.addEventListener(t, fitViewport));
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
+  window.addEventListener('scroll', () => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); }, { passive: true });
+  [150, 600, 1500].forEach((ms) => setTimeout(fitViewport, ms));   // lišta Safari se animuje i po načtení
 
   /* ---------- zákaz zoomu a kontextového menu ---------- */
   ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dblclick'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
