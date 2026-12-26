@@ -80,9 +80,9 @@
     probe.remove();
   }
   const boxOf = (it) => boxCache[it.id + state.skin];
-  const iconSvg = (it, c = colorOf(it)) => {
+  const iconSvg = (it, c = colorOf(it), plain = false) => {
     const b = boxOf(it);
-    return `<svg viewBox="${b.map((n) => Math.round(n * 10) / 10).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${it.draw(c, BF.GEO[it.gender], 'ic-' + it.id)}</svg>`;
+    return `<svg viewBox="${b.map((n) => Math.round(n * 10) / 10).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${(!plain && it.icon ? it.icon : it.draw)(c, BF.GEO[it.gender], 'ic-' + it.id)}</svg>`;
   };
 
   /* ---------- vykreslení postavičky (pevné pořadí vrstev) ---------- */
@@ -187,7 +187,7 @@
     else { rect = cellRect(cell); cell.classList.add('dragging'); }
     const fly = document.createElement('div');
     fly.className = 'fly';
-    fly.innerHTML = iconSvg(it).replace('preserveAspectRatio="xMidYMid meet"', 'preserveAspectRatio="none"');
+    fly.innerHTML = iconSvg(it, colorOf(it), true).replace('preserveAspectRatio="xMidYMid meet"', 'preserveAspectRatio="none"');
     fly.style.width = rect.width + 'px'; fly.style.height = rect.height + 'px';
     document.body.appendChild(fly);
     const b = svgBox(it);
@@ -219,7 +219,8 @@
     if (!track || e.pointerId !== track.id) return;
     if (drag) { finishDrop(isNear(drag.it, e.clientX, e.clientY), e); return; }
     // ťuknutí = obléknout / svléknout
-    const { it } = track; endTrack();
+    const { it, source } = track; endTrack();
+    if (source === 'doll') { selectFromDoll(it); return; }   // ťuknutí na postavičce kus jen vybere v šatníku
     if (isEq(it)) unequip(it); else equip(it);
     refreshDrawer(false);
   }
@@ -253,12 +254,44 @@
   /* ---------- šuplík: záložky, ikonky, barvy, vzhled, pozadí ---------- */
   const tabsEl = $('#tabs'), panel = $('#panel'), swEl = $('#swatches');
 
+  /* ---------- hláška (toast) ---------- */
+  let toastTimer = null;
+  function toast(msg, ms = 2600) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+  }
+  // ťuknutí na kus přímo na postavičce: otevře jeho záložku a vybere ho (nesvlékne)
+  let tapHintShown = false;
+  function selectFromDoll(it) {
+    const t = BF.TABS.find((x) => x.slots && x.slots.includes(it.slot));
+    state.sel = it.id; if (t) state.tab = t.id;
+    buildTabs(); refreshDrawer(true);
+    const tab = $(`.tab[data-tab="${state.tab}"]`); tab && tab.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const cell = $(`.cell[data-id="${it.id}"]`);
+    if (cell) panel.scrollLeft += cell.getBoundingClientRect().left - panel.getBoundingClientRect().left - (panel.clientWidth - cell.offsetWidth) / 2;
+    beep([600]); fadeAll();
+    if (!tapHintShown) { tapHintShown = true; toast('Svléknout: přetáhni kus pryč z postavičky, nebo klepni na ✕ u barev.', 3800); }
+  }
+
+  /* ---------- jemný náznak posunu (fade na okrajích přetékajících řádků) ---------- */
+  const FADE_SEL = '.tabs, .panel, .swlist, .lopts';
+  function fadeUpdate(el) {
+    if (!el || !el.matches || !el.matches(FADE_SEL)) return;
+    el.classList.toggle('fade-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    el.classList.toggle('fade-l', el.scrollLeft > 2);
+  }
+  const fadeAll = () => requestAnimationFrame(() => document.querySelectorAll(FADE_SEL).forEach(fadeUpdate));
+  document.addEventListener('scroll', (e) => fadeUpdate(e.target), true);
+  window.addEventListener('resize', fadeAll);
+
+
   function visibleTabs() { return BF.TABS.filter((t) => !t.only || t.only === state.gender); }
 
   function buildTabs() {
     const tabs = visibleTabs();
     if (!tabs.some((t) => t.id === state.tab)) state.tab = tabs[0].id;
     tabsEl.innerHTML = tabs.map((t) => `<button class="tab" data-tab="${t.id}" aria-pressed="${t.id === state.tab}">${t.name}</button>`).join('');
+    fadeAll();
   }
   tabsEl.addEventListener('click', (e) => {
     const b = e.target.closest('.tab'); if (!b) return;
@@ -281,14 +314,21 @@
     else if (t.id === 'bg') { buildBg(); swEl.hidden = true; }
     else { buildGrid(); buildSwatches(); }
     panel.scrollLeft = resetScroll ? 0 : keep;
+    fadeAll();
   }
 
   function buildGrid() {
     const items = tabItems();
     panel.className = 'panel grid';
-    const quick = state.tab === 'scars' ? `<div class="cell act" data-act="all" role="button">Vše</div><div class="cell act" data-act="none" role="button">Sundat<br>vše</div>` : '';
+    let quick = '';
+    if (state.tab === 'scars') {
+      const n = items.filter(isEq).length;
+      quick = `<div class="cell act${n === items.length ? ' used on' : ''}" data-act="all" role="button" aria-pressed="${n === items.length}">Vše</div>` +
+        `<div class="cell act${n === 0 ? ' dis' : ''}" data-act="none" role="button" aria-pressed="false" aria-disabled="${n === 0}">Sundat<br>vše</div>`;
+    }
+    const hiddenUnder = (it) => !!state.eq[it.gender].dress && (it.slot === 'top' || it.slot === 'bottom');
     panel.innerHTML = quick + items.map((it) =>
-      `<div class="cell${isEq(it) ? ' used' : ''}${state.sel === it.id ? ' sel' : ''}" data-id="${it.id}" role="button" aria-label="${it.name}" title="${it.name}">${iconSvg(it)}</div>`).join('');
+      `<div class="cell${isEq(it) && !hiddenUnder(it) ? ' used' : ''}${isEq(it) && hiddenUnder(it) ? ' under' : ''}${state.sel === it.id ? ' sel' : ''}" data-id="${it.id}" role="button" aria-pressed="${isEq(it)}" aria-label="${it.name}${isEq(it) && hiddenUnder(it) ? ' (schováno pod šaty)' : ''}" title="${it.name}">${iconSvg(it)}</div>`).join('');
   }
   panel.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.cell'); if (!c || !panel.classList.contains('grid') || c.dataset.act) return;
@@ -301,10 +341,13 @@
     if (!it || !items.includes(it)) it = items.find(isEq) || items[0];
     if (!it) return;
     swEl.dataset.id = it.id;
-    swEl.innerHTML = `<span class="swname">${it.name}</span><div class="swlist">` + it.pal.map((c, i) =>
-      `<button class="swatch${(state.col[it.id] || 0) === i ? ' on' : ''}" data-i="${i}" style="--c:${c}" aria-label="Barva ${i + 1}"></button>`).join('') + '</div>';
+    swEl.innerHTML = `<span class="swname" title="${it.name}">${it.name}</span><div class="swlist">` + it.pal.map((c, i) =>
+      `<button class="swatch${(state.col[it.id] || 0) === i ? ' on' : ''}" data-i="${i}" style="--c:${c}" aria-label="Barva ${i + 1}"></button>`).join('') + '</div>' +
+      (isEq(it) ? `<button class="swoff" aria-label="Svléknout: ${it.name}" title="Svléknout">✕</button>` : '');
   }
   swEl.addEventListener('click', (e) => {
+    const off = e.target.closest('.swoff');
+    if (off) { const x = byId[swEl.dataset.id]; if (x && isEq(x)) { unequip(x); refreshDrawer(false); } return; }
     const b = e.target.closest('.swatch'); if (!b) return;
     const it = byId[swEl.dataset.id];
     state.col[it.id] = +b.dataset.i;
@@ -319,7 +362,9 @@
   function buildLook() {
     const g = state.gender, hs = state.hair[g];
     panel.className = 'panel look';
-    panel.innerHTML = swRow('Pleť', 'skin', SKINS, state.skin) + swRow('Oči', 'eye', EYES, state.eye) +
+    const grp = (title, key, list, cur) => `<span class="ltitle">${title}</span><div class="lopts fixed">${list.map((c, i) =>
+      `<button class="dot${c === cur ? ' on' : ''}" data-k="${key}" data-v="${c}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
+    panel.innerHTML = `<div class="lrow dual">${grp('Pleť', 'skin', SKINS, state.skin)}${grp('Oči', 'eye', EYES, state.eye)}</div>` +
       `<div class="lrow"><span class="ltitle">Účes</span><div class="lopts">${BF.HAIR[g].map((h) => `<button class="chip${h.id === hs.style ? ' on' : ''}" data-k="style" data-v="${h.id}">${h.name}</button>`).join('')}</div></div>` +
       swRow('Vlasy', 'hcolor', HAIRC[g], hs.color);
   }
@@ -336,8 +381,13 @@
       const k = b.dataset.k, v = b.dataset.v, hs = state.hair[state.gender];
       if (k === 'skin') { state.skin = v; ensureBoxes(); }
       else if (k === 'eye') state.eye = v;
-      else if (k === 'style') { hs.style = v; const st = BF.HAIR[state.gender].find((h) => h.id === v); if (st && st.hint) hs.color = st.hint; }
-      else if (k === 'hcolor') hs.color = v;
+      else if (k === 'style') {
+        hs.style = v; hs.hinted = hs.hinted || {};
+        const st = BF.HAIR[state.gender].find((h) => h.id === v);
+        if (st && st.hint && !hs.userColor && !hs.hinted[v]) hs.color = st.hint;   // návrh barvy jen poprvé a jen když si barvu uživatel sám nevybral
+        hs.hinted[v] = true;
+      }
+      else if (k === 'hcolor') { hs.color = v; hs.userColor = true; }
       render(); beep([700]); buildLook(); return;
     }
     const s = e.target.closest('.scene');
@@ -366,7 +416,17 @@
   }
   $('#btn-boy').addEventListener('click', () => state.gender !== 'boy' && setGender('boy'));
   $('#btn-girl').addEventListener('click', () => state.gender !== 'girl' && setGender('girl'));
-  $('#btn-reset').addEventListener('click', () => { state.eq[state.gender] = {}; render(); refreshDrawer(false); beep([500, 420, 340]); });
+  let resetArmed = null;
+  $('#btn-reset').addEventListener('click', () => {
+    const b = $('#btn-reset');
+    if (!resetArmed) {          // 1. ťuknutí jen zbarví tlačítko a zeptá se
+      b.classList.add('armed'); toast('Svléknout všechno? Klepni na ↻ ještě jednou.', 3000); beep([440]);
+      resetArmed = setTimeout(() => { resetArmed = null; b.classList.remove('armed'); }, 3000);
+      return;
+    }
+    clearTimeout(resetArmed); resetArmed = null; b.classList.remove('armed');
+    state.eq[state.gender] = {}; render(); refreshDrawer(false); beep([500, 420, 340]); toast('Hotovo, postavička je svlečená.', 1800);
+  });
   $('#btn-sound').addEventListener('click', () => {
     state.sound = !state.sound;
     $('#btn-sound').setAttribute('aria-pressed', String(state.sound));
@@ -394,11 +454,17 @@
     ctx.drawImage(await svgToImage(bg), -st.left * k, -st.top * k);
     const d = doll.cloneNode(true);
     d.querySelector('#hint') && d.querySelector('#hint').remove();
+    // stín pod postavou (CSS drop-shadow se do samostatného SVG nepřenese) – obalíme obsah SVG filtrem
+    const wrap = document.createElementNS(NS, 'g'); wrap.setAttribute('filter', 'url(#photo-shadow)');
+    while (d.firstChild) wrap.appendChild(d.firstChild);
+    d.insertAdjacentHTML('beforeend', '<defs><filter id="photo-shadow" filterUnits="userSpaceOnUse" x="-60" y="-120" width="320" height="520"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#3c1e6e" flood-opacity=".16"/></filter></defs>');
+    d.appendChild(wrap);
     d.removeAttribute('class');
     d.setAttribute('width', dr.width * k); d.setAttribute('height', dr.height * k);
     d.setAttribute('xmlns', NS);
     ctx.drawImage(await svgToImage(d), (dr.left - st.left) * k, (dr.top - st.top) * k);
     cv.toBlob((blob) => {
+      if (!blob) { toast('Foto se nepodařilo uložit 😕 Zkus to prosím ještě jednou.', 3500); return; }
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = 'baby-fun-outfit.png';
       document.body.appendChild(a); a.click(); a.remove();
@@ -407,11 +473,11 @@
     const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     beep([880, 1175, 1568]);
   }
-  $('#btn-photo').addEventListener('click', () => photo().catch(() => {}));
+  $('#btn-photo').addEventListener('click', () => photo().catch(() => toast('Foto se nepodařilo uložit 😕 Zkus to prosím ještě jednou.', 3500)));
 
   /* ---------- zákaz zoomu a kontextového menu ---------- */
   ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dblclick'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
-  document.addEventListener('touchmove', (e) => { if (!e.target.closest('#panel, #tabs')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (!e.target.closest('#panel, #tabs, #swatches')) e.preventDefault(); }, { passive: false });
 
   /* ---------- start ---------- */
   setScene(state.scene);
